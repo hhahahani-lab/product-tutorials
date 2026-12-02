@@ -2044,6 +2044,7 @@ html&gt;body{padding:0}&lt;/style&gt;
 #festival-almanac dl{margin:9px 0;display:grid;gap:4px}
 #festival-almanac dt{font-size:12px;color:var(--soft);font-weight:550}
 #festival-almanac dd{margin:0 0 3px}
+#festival-almanac .festival-overview{padding-top:3px;overflow-wrap:anywhere}
 #festival-almanac .festival-tabs{display:flex;gap:1px;border-bottom:1px solid var(--rule);margin:8px 0 0;overflow-x:auto;scrollbar-width:thin}
 #festival-almanac .festival-tabs button{flex:1 0 auto;background:transparent;border:0;border-bottom:2px solid transparent;padding:8px 2px;color:var(--soft);font-size:13px;white-space:nowrap}
 #festival-almanac .festival-tabs button:hover{background:var(--focus)}
@@ -2177,10 +2178,10 @@ function drawDetails(day,active){
   const titleId=&#x27;festival-detail-&#x27;+day+&#x27;-&#x27;+index;
   const heading=entry(&#x27;h3&#x27;,title(r,day));
   heading.id=titleId+&#x27;-heading&#x27;;
-  article.append(entry(&#x27;div&#x27;,r.marker?&#x27;国家纪念日&#x27;:themes[r.theme].category,&#x27;category &#x27;+type(r)),heading);
+  const overview=entry(&#x27;div&#x27;,null,&#x27;festival-overview&#x27;);
+  article.append(entry(&#x27;div&#x27;,r.marker?&#x27;国家纪念日&#x27;:themes[r.theme].category,&#x27;category &#x27;+type(r)),heading,overview);
   const panels=createFestivalTabs(article,titleId);
   const playbook=r.marker?nationalPlaybooks[r.start.slice(5)+&#x27; &#x27;+r.country]:playbooks[r.theme];
-  if(!r.marker)panels.creative.append(entry(&#x27;p&#x27;,notes[r.theme]));
   panels.creative.append(entry(&#x27;p&#x27;,playbook.creative,&#x27;playbook-copy&#x27;));
   appendActivities(panels.activity,playbook.activities);
 
@@ -2188,7 +2189,7 @@ function drawDetails(day,active){
   if(r.marker){
    item(timing,&#x27;国家／市场&#x27;,r.country);
    item(timing,&#x27;当地日期&#x27;,md(r.start)+(r.end!==r.start?&#x27; – &#x27;+md(r.end):&#x27;&#x27;));
-   panels.dates.append(timing);
+   overview.append(timing);
    addLink(panels.dates,r.source,&#x27;日期来源&#x27;);
   }else{
    const t=themes[r.theme];
@@ -2199,6 +2200,8 @@ function drawDetails(day,active){
    if(audiences.length&amp;&amp;!countries.includes(&#x27;通用&#x27;))item(timing,&#x27;适用人群&#x27;,audiences.join(&#x27;；&#x27;));
    if(group.some(record=&gt;record.status===&#x27;待观月&#x27;))item(timing,&#x27;日期口径&#x27;,&#x27;预计日期，以各地观月公告为准。&#x27;);
    item(timing,&#x27;排期提示&#x27;,t.tip);
+   item(timing,&#x27;竞品依据&#x27;,t.evidence);
+   overview.append(entry(&#x27;p&#x27;,notes[r.theme]),timing);
    const dates=entry(&#x27;ul&#x27;);
    for(const record of group){
     const period=md(record.start)+(record.start===record.end?&#x27;&#x27;:&#x27;–&#x27;+md(record.end));
@@ -2206,8 +2209,7 @@ function drawDetails(day,active){
     addLink(row,record.source,&#x27;日期来源&#x27;);
     dates.append(row);
    }
-   panels.dates.append(timing,entry(&#x27;h4&#x27;,&#x27;分市场日期与筹备时间&#x27;),dates);
-   panels.references.append(entry(&#x27;p&#x27;,t.evidence));
+   panels.dates.append(entry(&#x27;h4&#x27;,&#x27;分市场日期与筹备时间&#x27;),dates);
   }
 
   const eventCases=r.marker?r.cases:cases[r.theme];
