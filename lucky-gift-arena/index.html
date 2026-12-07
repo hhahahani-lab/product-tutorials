@@ -471,7 +471,7 @@
     const championStatus = current || upcoming ? "Awaiting champion" : round ? "No winner this round" : "—";
     find("[data-champion]").innerHTML = championMarkup(leader, payout, championStatus);
     const emptyRanking = !round ? (upcoming ? "No rankings yet." : "No ranking data.") :
-      (current ? "No winning multipliers yet." : "No qualifying hits in this round.");
+      (current ? "No winning multipliers yet." : "No winning hits in this round.");
     board.innerHTML = leader ? rankRows(scores, rankingLimit, current) : '<p class="lg-empty">' + emptyRanking + '</p>';
 
     const myRank = scores.findIndex(entry => entry.name === currentUser);
