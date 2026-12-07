@@ -467,6 +467,7 @@
 
     const board = find("[data-board]");
     const mineBar = find("[data-mine]");
+    mineBar.hidden = !current;
     const championStatus = current || upcoming ? "Awaiting champion" : round ? "No winner this round" : "—";
     find("[data-champion]").innerHTML = championMarkup(leader, payout, championStatus);
     const emptyRanking = !round ? (upcoming ? "No rankings yet." : "No ranking data.") :
