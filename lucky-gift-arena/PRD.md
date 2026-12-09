@@ -30,6 +30,15 @@
 
 本轮没有有效中奖记录时轮空，本轮奖池不发放。下一轮独立开池。
 
+### 发奖系统通知
+
+金币奖励实际到账后，向该轮第 1 名发送一条系统通知。同一轮只发送一次，发奖或通知重试时去重。轮空、待发和发奖失败均不发送到账通知。
+
+> You placed #1 in the {round_start} round of Lucky Gift Hourly Arena. Your prize of {amount} coins has been credited.
+
+- `{round_start}` 为获奖轮次的开始时间，按活动时区显示为 `YYYY-MM-DD HH:mm`。
+- `{amount}` 为该轮实际到账的金币数量，按千分位展示。
+
 ## 四、Ranking 页面
 
 - 日期可选 Today 和 Yesterday，仅展示有活动的日期。开放期间从活动入口打开或重新打开页面时默认选当前轮。从榜单进入房间后返回，恢复所选轮次和浏览位置。周一只展示 Yesterday，即周日的历史轮次。
