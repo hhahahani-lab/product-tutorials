@@ -142,7 +142,7 @@ img{display:block;max-width:100%}
 }
 .phases button{font-weight:800}
 .phone[data-page="agency"] .stack{position:relative;margin-top:-5px;padding-top:9px}
-.agency-periods.play-tabs{margin:0 0 12px}
+.agency-periods.play-tabs{margin-bottom:12px}
 .play-tabs{display:flex;gap:5px;margin:16px 0 10px}
 .play-tabs button{
   position:relative;isolation:isolate;min-height:44px;padding:6px 9px;border:0;
@@ -1062,9 +1062,9 @@ function renderStage() {
   document.title = agencyPage ? 'Agency King · Activity Demo' : 'Ramadan 2027 · Activity Demo';
   const hero = document.querySelector('#hero');
   const phasesNav = document.querySelector('#phases');
-  const gifts = document.querySelector('#gifts');
   const tabs = document.querySelector('#tabs');
-  for (const element of [phasesNav, gifts, tabs]) element.hidden = agencyPage;
+  phasesNav.hidden = agencyPage;
+  tabs.hidden = agencyPage;
 
   const heading = agencyPage ? '<h1 tabindex="-1">2027 Ramadan Agency King</h1>' :
     '<h1>2027 Ramadan Mubarak</h1>';
