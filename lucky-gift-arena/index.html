@@ -41,7 +41,7 @@
           </div>
           <div class="lg-prize">
             <div class="lg-prize-caption">Current prize pool</div>
-            <div class="lg-money"><i class="lg-coin" aria-hidden="true">✦</i><strong data-pool>186,420</strong></div>
+            <div class="lg-money"><i class="lg-coin" aria-hidden="true">✦</i><strong data-pool>18,642</strong></div>
           </div>
         </div>
 
@@ -49,7 +49,7 @@
           <section class="lg-arena" aria-labelledby="lg-ranking-title">
             <header class="lg-ranking-header">
               <h2 id="lg-ranking-title">Ranking</h2>
-              <p data-monday-results hidden>Monday · Results only</p>
+              <p data-readonly-results hidden>Saturday · Results only</p>
             </header>
             <div class="lg-round-selector">
               <div class="lg-round-days" data-round-days role="group" aria-label="Activity date"></div>
@@ -75,7 +75,7 @@
       <div class="lg-entry-content">
         <h2 data-room-title hidden></h2>
         <button class="lg-entry-button cursor-interaction" type="button">Open Lucky Gift Hourly Arena</button>
-        <p data-arena-unavailable hidden>The arena opens Friday.</p>
+        <p data-arena-unavailable hidden>The arena opens Friday at 12:00 (UTC+5).</p>
       </div>
     </div>
 
@@ -85,7 +85,7 @@
         <h2 id="lg-rule-title">Rule</h2>
         <div class="lg-dialog-body">
           <h3>How to join</h3>
-          <p>The activity is open for play Friday through Sunday, all day in the activity time zone. Sunday’s results remain available on Monday. Send Lucky Gifts during an open round. Each round starts and ends on the hour.</p>
+          <p>Play every Friday from 12:00 to midnight (UTC+5). Friday’s results are available on Saturday. Send Lucky Gifts during an open round. Each round starts and ends on the hour.</p>
           <h3>How to win</h3>
           <p>Only hits at the highest multiplier of the round count toward your score. Your points equal that multiplier times your number of hits at that multiplier. The highest score wins. If tied, the sender who reached that score first wins.</p>
           <h3>Prize pool</h3>
@@ -287,14 +287,19 @@
   const minute = 60_000;
   const hour = 60 * minute;
   const dayDuration = 24 * hour;
-  const initialStart = Date.UTC(2026, 10, 29, 14);
+  const activityOffset = 5 * hour;
+  const firstRoundHour = 12;
+  const roundCount = 12;
+  const initialStart = Date.UTC(2026, 11, 4, 16) - activityOffset;
   const initialTime = initialStart + 27 * minute + 42_000;
   const realStart = Date.now();
   const formatNumber = new Intl.NumberFormat("en-US");
+  const demoPoolConfig = {turnoverPercent:1, prizePercent:20};
   const pad = value => String(value).padStart(2, "0");
-  const time = value => new Date(value).toISOString().slice(11, 16);
-  const amount = round => Math.max(round.floor, Math.floor(round.profit / 5));
-  const randomFloor = () => 140_000 + Math.floor(Math.random() * 60_000);
+  const time = value => new Date(value + activityOffset).toISOString().slice(11, 16);
+  const amount = round => Math.floor(
+    round.turnover * demoPoolConfig.turnoverPercent * demoPoolConfig.prizePercent / 10_000
+  );
   const eventRows = entries => entries.flatMap(([name, multiplier, minutes]) =>
     minutes.map(offset => ({name, multiplier, offset}))
   );
@@ -306,39 +311,18 @@
   ]);
 
   let live = {
-    start: initialStart, floor: 173_468, profit: 932_100,
+    start: initialStart, turnover: 9_321_000,
     hits: roundHits(500, 9, [
       ["Mira",500,[3,9,18]], ["Juno",500,[7,14]], ["Nova",500,[8,22]],
       ["Zain",200,[3,10,19,23]], ["Sol",100,[4,17]], ["Aya",100,[23]]
     ])
   };
   let past = [
-    {start:initialStart-hour, floor:164_870, profit:740_000, hits:roundHits(500, 9, [["Juno",500,[5,31,42]],["Aya",500,[12,29]],["Nova",200,[19,48]]])},
-    {start:initialStart-2*hour, floor:152_071, profit:1_225_000, hits:roundHits(1000, 9, [["Nova",1000,[13,26]],["Zain",1000,[18,39]],["Mira",500,[21,22,38]]])},
-    {start:initialStart-3*hour, floor:195_782, profit:0, hits:[]},
-    {start:initialStart-4*hour, floor:181_991, profit:308_000, hits:roundHits(200, 9, [["Aya",200,[8,53]],["Mira",200,[12]],["Nova",100,[37]]])},
-    {start:initialStart-15*hour, floor:154_296, profit:546_000, hits:roundHits(500, 10, [["Sol",500,[22]],["Mira",200,[18,44,52]]])},
-    {start:initialStart-16*hour, floor:159_105, profit:873_000, hits:roundHits(500, 9, [["Zain",500,[4,35]],["Mira",500,[21]],["Aya",100,[33]]])},
-    {start:initialStart-39*hour, floor:166_080, profit:899_200, hits:roundHits(500, 9, [["Mira",500,[4,28,35]],["Aya",500,[21]],["Juno",100,[33]]])}
+    {start:initialStart-hour, turnover:8_243_500, hits:roundHits(500, 9, [["Juno",500,[5,31,42]],["Aya",500,[12,29]],["Nova",200,[19,48]]])},
+    {start:initialStart-2*hour, turnover:12_250_000, hits:roundHits(1000, 9, [["Nova",1000,[13,26]],["Zain",1000,[18,39]],["Mira",500,[21,22,38]]])},
+    {start:initialStart-3*hour, turnover:675_000, hits:[]},
+    {start:initialStart-4*hour, turnover:9_099_550, hits:roundHits(200, 9, [["Aya",200,[8,53]],["Mira",200,[12]],["Nova",100,[37]]])}
   ];
-
-  // Fill the earlier hours of the sample weekend with demo results.
-  const sampleWeekend = startOfDay(initialStart) - 2 * dayDuration;
-  const seededRounds = new Set(past.map(round => round.start));
-  const sampleLeaders = ["Mira","Juno","Zain","Aya","Sol"];
-  const sampleMultipliers = [100,200,500,1000];
-  for (let start = sampleWeekend; start < initialStart; start += hour) {
-    if (seededRounds.has(start)) continue;
-    const slot = (start - sampleWeekend) / hour;
-    const multiplier = sampleMultipliers[slot % sampleMultipliers.length];
-    const leader = sampleLeaders[slot % sampleLeaders.length];
-    const runnerUp = sampleLeaders[(slot + 2) % sampleLeaders.length];
-    past.push({
-      start, floor:148_500 + slot * 1_139 % 50_000, profit:640_000 + slot * 18_731 % 340_000,
-      hits:roundHits(multiplier, 9, [[leader,multiplier,[4,18,42]],[runnerUp,multiplier,[11,29]]])
-    });
-  }
-  past.sort((a, b) => b.start - a.start);
 
   const roundDays = find("[data-round-days]");
   const roundHours = find("[data-round-hours]");
@@ -349,8 +333,7 @@
   const countdown = find("[data-clock]");
   const poolAmount = find("[data-pool]");
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-  // Mock gift income for the first demo round.
-  const poolDemoProfit = [6_840, 3_150, 12_750, 9_560, 2_380];
+  const demoTurnoverIncrements = [68_400, 31_500, 127_500, 95_600, 23_800];
   const poolDemoInterval = 5_100;
   let nextPoolDemoAt = initialTime + poolDemoInterval;
   let poolDemoIndex = 0;
@@ -429,9 +412,9 @@
   }
 
   function advanceDemoPool(now) {
-    if (live?.start !== initialStart || now < nextPoolDemoAt) return;
+    if (now < nextPoolDemoAt) return;
     const before = amount(live);
-    live.profit += poolDemoProfit[poolDemoIndex % poolDemoProfit.length];
+    live.turnover += demoTurnoverIncrements[poolDemoIndex % demoTurnoverIncrements.length];
     poolDemoIndex += 1;
     nextPoolDemoAt = now + poolDemoInterval;
     const after = amount(live);
@@ -454,7 +437,7 @@
       prize.hidden = !current;
       if (keepPosition) scroll.scrollTop += picker.getBoundingClientRect().top - before;
     }
-    find("[data-monday-results]").hidden = Boolean(live);
+    find("[data-readonly-results]").hidden = !isResultsDay(displayNow);
     if (current) updatePool(amount(live));
     else cancelAnimationFrame(poolFrame);
     find(".lg-countdown").hidden = !current;
@@ -482,23 +465,29 @@
       '<span class="lg-person"><strong>My</strong></span>' + scoreMarkup(value);
   }
 
-  function isOpenDay(stamp) {
-    // The demo clock uses UTC as its activity time zone.
-    const weekday = new Date(stamp).getUTCDay();
-    return weekday === 0 || weekday >= 5;
+  function startOfDay(stamp) {
+    return Math.floor((stamp + activityOffset) / dayDuration) * dayDuration - activityOffset;
   }
 
-  function startOfDay(stamp) {
-    return Math.floor(stamp / dayDuration) * dayDuration;
+  function activityWeekday(stamp) {
+    return new Date(stamp + activityOffset).getUTCDay();
+  }
+
+  function isOpenTime(stamp) {
+    return activityWeekday(stamp) === 5 && stamp >= startOfDay(stamp) + firstRoundHour * hour;
+  }
+
+  function isResultsDay(stamp) {
+    return activityWeekday(stamp) === 6;
   }
 
   function hourChoices(dayStart) {
-    return Array.from({length:24}, (_, index) => dayStart + index * hour);
+    return Array.from({length:roundCount}, (_, index) => dayStart + (firstRoundHour + index) * hour);
   }
 
   function renderRoundChoices() {
     const today = startOfDay(displayNow);
-    const dates = [today - dayDuration, today].filter(isOpenDay);
+    const dates = isOpenTime(displayNow) ? [today] : isResultsDay(displayNow) ? [today - dayDuration] : [];
     if (dates.length && !dates.includes(startOfDay(selectedStart))) {
       selectedStart = live?.start ?? hourChoices(dates.at(-1)).at(-1);
     }
@@ -506,7 +495,7 @@
     roundDays.hidden = !dates.length;
     roundDays.innerHTML = dates.map(stamp =>
       '<button type="button" class="cursor-interaction" data-date-start="' + stamp + '" aria-label="' +
-      dayFormat.format(stamp) + '" aria-pressed="' + (stamp === selectedDay) + '">' +
+      dayFormat.format(stamp + activityOffset) + '" aria-pressed="' + (stamp === selectedDay) + '">' +
       (stamp === today ? "Today" : "Yesterday") + '</button>'
     ).join("");
     const hours = dates.length ? hourChoices(selectedDay) : [];
@@ -523,12 +512,13 @@
     displayNow = now;
     updateArenaAvailability(now);
     const roundStart = Math.floor(now / hour) * hour;
-    const isOpen = isOpenDay(roundStart);
+    const isOpen = isOpenTime(roundStart);
     if (roundStart !== live?.start && (live || isOpen)) {
       const followedLatest = !roomTrigger &&
         (selectedStart === live?.start || (!live && selectedStart === past[0]?.start));
       if (live) past = [live, ...past];
-      live = isOpen ? {start:roundStart, floor:randomFloor(), profit:0, hits:[]} : null;
+      live = isOpen ? {start:roundStart, turnover:0, hits:[]} : null;
+      nextPoolDemoAt = now + poolDemoInterval;
       if (live && followedLatest) selectedStart = live.start;
       renderRoundChoices();
       renderRound();
@@ -662,7 +652,7 @@
   }
 
   function updateArenaAvailability(now) {
-    const allowed = isOpenDay(now) || new Date(now).getUTCDay() === 1;
+    const allowed = isOpenTime(now) || isResultsDay(now);
     if (arenaAccess === allowed) return;
     arenaAccess = allowed;
     open.hidden = !allowed;
