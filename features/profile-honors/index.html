@@ -75,10 +75,10 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     <h3>徽章墙</h3>
     <ul>
       <li>用户头像（无头像框）和已获得徽章数居中展示。宫殿背景延伸至导航栏。上方展台固定 3 个佩戴位，中间主位抬高。</li>
-      <li>最多佩戴 3 枚有效徽章。点击已佩戴徽章或空台座可进入编辑，佩戴、卸下或替换徽章，满 3 枚时由用户指定替换对象。保存后荣誉页同步更新。</li>
+      <li>最多佩戴 3 枚有效徽章。点击已佩戴徽章进入编辑，点击空台座进入 My Outfits，佩戴、卸下或替换徽章，满 3 枚时由用户指定替换对象。保存后荣誉页同步更新。</li>
       <li>列表按后台配置的分类名称和顺序展示，无徽章的分类自动隐藏。分类顺序为 Event、Title，原 Mission 和 Gift 的徽章归入 Event，长条徽章归入 Title。All、Earned 在当前分类内筛选，共用 3 个佩戴位。徽章图置于射灯展柜内，名称放在展柜下方。滚动到列表时，分类和筛选固定在导航栏下方。</li>
     </ul>
-    <p class="note">展柜和三面墙中的装扮仍使用 Demo 示例数据。三面墙顶部的收集栏统一在导航下方居中，两侧各留 16 px。收藏使用提供的原始素材，缩略图下仅显示名称。徽章和 Title 的未点亮卡片整体压暗，点亮后恢复原色。二级页导航标题 20 px，收藏分区标题 24 px，列表名称和筛选按钮 16 px。从荣誉页展柜右上角的 More › 进入对应收藏墙。</p>
+    <p class="note">展柜和三面墙中的装扮仍使用 Demo 示例数据。三面墙顶部的收集栏统一在导航下方居中，两侧各留 16 px。收藏使用提供的原始素材，缩略图下仅显示名称。徽章和 Title 的未点亮卡片整体压暗，点亮后恢复原色。二级页导航标题 20 px，收藏分区标题 24 px，列表名称和筛选按钮 16 px。点击荣誉页展柜任意位置进入收藏墙。各墙点击空的佩戴展示位进入 My Outfits，徽章墙收藏卡片可打开详情。</p>
   </aside>
   <div class="preview">
 <div id="profile-honors-demo" class="viz-dotted-background">
@@ -562,6 +562,24 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
 
 #profile-honors-demo[data-case-color="three-colors"] .app main .shelf.frames { --case-art:var(--case-purple); }
 #profile-honors-demo[data-case-color="three-colors"] .app main .shelf.rides { --case-art:var(--case-red); }
+
+#profile-honors-demo main .shelf .line .shelf-entry {
+ inset:0; z-index:1; width:100%; height:100%; border-radius:10px;
+}
+#profile-honors-demo main .shelf .shelf-entry:focus-visible {outline-offset:-3px}
+#profile-honors-demo .frame-hero .outfit-empty,
+#profile-honors-demo .ride-hero .outfit-empty {
+ display:flex; flex-direction:column; justify-content:center; align-items:center; gap:5px;
+ width:min(54%,236px); padding:10px; border:1px solid #d4a36a85; border-radius:10px;
+ background:#18101bc7; color:#fff4dc;
+}
+#profile-honors-demo .outfit-empty span:first-child {font-size:26px}
+#profile-honors-demo .wall-subpage {padding:12px 0}
+#profile-honors-demo .wall-subpage .grid {margin-top:12px}
+#profile-honors-demo .app main > .ride-collection:first-child {margin-top:0}
+#profile-honors-demo .badge-details {display:grid; justify-items:center; gap:10px; padding:20px 0; text-align:center}
+#profile-honors-demo .badge-details .badge-niche {width:min(70%,240px)}
+#profile-honors-demo .badge-details p {color:var(--muted)}
 </style>
 <script>
 (() => {
@@ -591,6 +609,7 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
   let page = ''
   let category = null
   let earnedOnly = false
+  let wallSubpage = null
   let wearing = [0]
   let draft = []
   let replacement = null
@@ -609,7 +628,11 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     : '<div class="tile" role="img" aria-label="Empty display slot"></div>'
   function shelf(title, className, contents, sampleColor = '') {
     const sampleAttribute = sampleColor ? ` data-sample-color="${sampleColor}"` : ''
-    const more = sampleColor ? '<span class="sample-more" aria-hidden="true">More ›</span>' : `<button data-page="${title}" aria-label="More ${title}">More ›</button>`
+    const more = sampleColor
+      ? '<span class="sample-more" aria-hidden="true">More ›</span>'
+      : `<button class="shelf-entry" data-page="${title}" aria-label="More ${title}">
+          <span class="sample-more" aria-hidden="true">More ›</span>
+        </button>`
     return `<section class="shelf ${className}"${sampleAttribute}>
       <div class="line"><h2>${title}</h2>${more}</div>
       <div class="grid">${[0, 1, 2].map(index => contents[index] ?? displayItem(null)).join('')}</div>
@@ -631,12 +654,15 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
       + shelf('Rides', 'rides', rideItems.map(displayItem))
   }
   function render(reset = false) {
-    header.innerHTML = page
-      ? `<div class="nav"><button data-back aria-label="Back">‹</button><span>${page}</span>${page === 'Badges' ? '<button data-help aria-label="Badge rules">⊙</button>' : '<span></span>'}</div>`
+    const title = wallSubpage?.title ?? page
+    header.innerHTML = title
+      ? `<div class="nav"><button data-back aria-label="Back">‹</button><span>${title}</span>${page === 'Badges' && !wallSubpage ? '<button data-help aria-label="Badge rules">⊙</button>' : '<span></span>'}</div>`
       : ''
     header.hidden = !page
     main.classList.toggle('live-profile', !page)
-    if (page === 'Badges') renderWall()
+    if (wallSubpage?.badge) renderBadgeDetails(wallSubpage.badge)
+    else if (wallSubpage) renderMyOutfits()
+    else if (page === 'Badges') renderWall()
     else if (page === 'Rides') renderRideWall()
     else if (page === 'Avatar Frames') renderFrameWall()
     else if (tab === 'Honors') {
@@ -671,19 +697,26 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     const active = available.find(item => item.active)
     main.innerHTML = `<section class="ride-hero" aria-label="Active ride">
       ${collectionSummary(rides.length, 'Rides earned')}
-      ${active ? `<div class="ride-active"><div class="ride-picture">${image(active)}</div><strong>${active.name}</strong></div>` : ''}
+      ${active ? `<div class="ride-active"><div class="ride-picture">${image(active)}</div><strong>${active.name}</strong></div>` : emptyOutfit('ride-active', 'No active ride')}
       </section>${collectibleGrid('My Earned', available)}`
   }
-  function collectionCard(item) {
+  function emptyOutfit(className, label) {
+    return `<button type="button" class="${className} outfit-empty" data-outfits>
+      <span aria-hidden="true">+</span><span>${label}</span><span>My Outfits ›</span>
+    </button>`
+  }
+  function collectionCard(item, badgeIndex = null) {
     const locked = item.category && !item.earned
     const state = item.category ? (locked ? ' aria-label="Not earned"' : ' aria-label="Earned"') : ''
-    return `<div class="tile ${locked ? 'locked' : ''}">
-      <div class="badge-niche"${state} role="img"><img alt="" src="${art[item.art]}"></div><span>${item.name}</span>
-    </div>`
+    const content = `<div class="badge-niche"${state} role="img"><img alt="" src="${art[item.art]}"></div><span>${item.name}</span>`
+    if (badgeIndex !== null) {
+      return `<button type="button" class="tile ${locked ? 'locked' : ''}" data-badge-details="${badgeIndex}">${content}</button>`
+    }
+    return `<div class="tile ${locked ? 'locked' : ''}">${content}</div>`
   }
   function collectibleGrid(title, items) {
     return `<section class="ride-collection"><h2>${title}</h2>
-      <div class="grid">${items.map(collectionCard).join('')}</div>
+      <div class="grid">${items.map(item => collectionCard(item)).join('')}</div>
       </section>`
   }
   function renderFrameWall() {
@@ -695,7 +728,7 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
         <img class="frame-portrait" alt="Profile avatar" src="${art.avatar}">
         <img class="frame-decoration" alt="" src="${art[active.art]}">
         <figcaption>${active.name}</figcaption>
-      </figure>` : ''}
+      </figure>` : emptyOutfit('frame-active', 'No avatar frame equipped')}
       </section>${collectibleGrid('My Earned', available)}`
   }
   function renderWall() {
@@ -706,10 +739,10 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     const shown = badges.filter(item => item.category === category && (!earnedOnly || item.earned))
     const slots = [wearing[1], wearing[0], wearing[2]]
     main.innerHTML = `<section class="hero">${collectionSummary(earned, 'Badges earned')}
-      <div class="grid stage">${slots.map(index => `<button class="pedestal" data-edit aria-label="${index == null ? 'Add badge' : 'Edit '+badges[index].name}">${index == null ? '<span class="empty">+</span><span>Empty</span>' : `${image(badges[index])}<span>${badges[index].name}</span>`}<span class="plinth" aria-hidden="true"></span></button>`).join('')}</div></section>
+      <div class="grid stage">${slots.map(index => `<button class="pedestal" ${index == null ? 'data-outfits' : 'data-edit'} aria-label="${index == null ? 'Empty slot · My Outfits' : 'Edit '+badges[index].name}">${index == null ? '<span class="empty">+</span><span>Empty</span>' : `${image(badges[index])}<span>${badges[index].name}</span>`}<span class="plinth" aria-hidden="true"></span></button>`).join('')}</div></section>
       <section class="badge-collection" aria-label="Badge collection"><div class="filter"><div class="badge-category-options" aria-label="Badge category"></div>
       <div class="badge-ownership-options" aria-label="Badge ownership"><button data-earned="false" aria-pressed="${!earnedOnly}">All</button><button data-earned="true" aria-pressed="${earnedOnly}">Earned</button></div></div>
-      ${shown.length ? `<div class="grid">${shown.map(collectionCard).join('')}</div>` : `<div class="empty-state">No badges to show</div>`}</section>`
+      ${shown.length ? `<div class="grid">${shown.map(item => collectionCard(item, badges.indexOf(item))).join('')}</div>` : `<div class="empty-state">No badges to show</div>`}</section>`
     const categoryOptions = main.querySelector('.badge-category-options')
     for (const item of visibleCategories) {
       const button = document.createElement('button')
@@ -720,6 +753,30 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
       categoryOptions.append(button)
     }
     main.querySelector('.filter').hidden = visibleCategories.length === 0
+  }
+  function openWallSubpage(title, source, badge = null) {
+    wallSubpage = {title, badge, source, scrollTop:main.scrollTop}
+    render(true)
+    root.querySelector('[data-back]').focus()
+  }
+  function renderMyOutfits() {
+    if (page === 'Badges') {
+      const items = badges.filter(item => item.valid && item.earned)
+      main.innerHTML = `<section class="wall-subpage">
+        <div class="line"><h2>Badges</h2><button type="button" data-edit>Edit worn badges</button></div>
+        <div class="grid">${items.map(item => collectionCard(item)).join('')}</div>
+      </section>`
+      return
+    }
+    const items = page === 'Rides' ? rides : frames
+    main.innerHTML = collectibleGrid(page, validItems(items))
+  }
+  function renderBadgeDetails(item) {
+    const badgeCategory = badgeCategories.find(group => group.id === item.category)
+    main.innerHTML = `<section class="badge-details">
+      <div class="badge-niche"><img alt="" src="${art[item.art]}"></div>
+      <h2>${item.name}</h2><p>${badgeCategory?.label ?? ''} · ${item.earned ? 'Earned' : 'Not earned'}</p>
+    </section>`
   }
   function renderEditor() {
     const replacing = replacement !== null
@@ -753,11 +810,25 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     }
     else if (data.page) { page = data.page; if (page === 'Rides') history.replaceState(null, '', '#rides'); if (page === 'Avatar Frames') history.replaceState(null, '', '#frames'); if (page === 'Badges') { history.replaceState(null, '', '#badges'); links.forEach(link => { if (link.hash === '#badges') link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current'); }); } render(true); root.querySelector('[data-back]').focus() }
     else if ('back' in data) {
+      if (wallSubpage) {
+        const {source, scrollTop} = wallSubpage
+        wallSubpage = null
+        render()
+        main.scrollTop = scrollTop
+        main.querySelector(source)?.focus({preventScroll:true})
+        return
+      }
       const previous = page
       page = ''
       if (['Badges','Rides','Avatar Frames'].includes(previous)) { history.replaceState(null, '', '#honors'); navigateFromHash(); }
       else render(true)
       root.querySelector(`[data-page="${previous}"]`)?.focus()
+    }
+    else if ('outfits' in data) {
+      openWallSubpage('My Outfits', '[data-outfits]')
+    }
+    else if ('badgeDetails' in data) {
+      openWallSubpage('Badge Details', `[data-badge-details="${data.badgeDetails}"]`, badges[Number(data.badgeDetails)])
     }
     else if (data.category) { category = data.category; render(); [...root.querySelectorAll('[data-category]')].find(item => item.dataset.category === category)?.focus() }
     else if ('earned' in data) { earnedOnly = data.earned === 'true'; render(); root.querySelector(`[data-earned="${earnedOnly}"]`).focus() }
@@ -815,6 +886,7 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     if (destination === '#rules' && main.childElementCount) return
     if (dialog.open) dialog.close()
     tab = 'Honors'
+    wallSubpage = null
     page = ({'#badges':'Badges', '#rides':'Rides', '#frames':'Avatar Frames'})[destination] ?? ''
     render(true)
   }
