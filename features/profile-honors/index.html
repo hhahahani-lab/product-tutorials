@@ -577,9 +577,56 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
 #profile-honors-demo .wall-subpage {padding:12px 0}
 #profile-honors-demo .wall-subpage .grid {margin-top:12px}
 #profile-honors-demo .app main > .ride-collection:first-child {margin-top:0}
-#profile-honors-demo .badge-details {display:grid; justify-items:center; gap:10px; padding:20px 0; text-align:center}
-#profile-honors-demo .badge-details .badge-niche {width:min(70%,240px)}
-#profile-honors-demo .badge-details p {color:var(--muted)}
+#profile-honors-demo .app:has(.badge-details) header {
+ position:absolute; inset:0 0 auto; z-index:2; background:transparent;
+}
+#profile-honors-demo main:has(.badge-details) {
+ padding:0; background:#16110d;
+}
+#profile-honors-demo .badge-details {
+ position:relative; isolation:isolate; min-height:100%; display:flex;
+ flex-direction:column; align-items:center; text-align:center;
+ padding:clamp(76px, 13vh, 125px) 24px max(27px, env(safe-area-inset-bottom));
+ background:
+   radial-gradient(ellipse 35% 20% at 50% 0%,#ffe9aefa,transparent),
+   radial-gradient(ellipse 90% 52% at 50% -4%,#a9762d,#64441f53 60%,transparent),
+   linear-gradient(180deg,#302016,#18120e 53%,#15110e);
+ color:#fff2d5;
+}
+#profile-honors-demo .badge-details::before {
+ content:""; position:absolute; inset:0 0 auto; height:52%;
+ background:conic-gradient(from 148deg at 50% -8%,
+   transparent,#f1ba5925 12deg,#f4bf6b10 35deg,#e8af4e23 54deg,transparent 65deg);
+ mask-image:linear-gradient(#000,transparent);
+ pointer-events:none; z-index:-1;
+}
+#profile-honors-demo .badge-detail-art {
+ position:relative; isolation:isolate; width:min(67vw, 224px); aspect-ratio:1;
+ display:grid; place-items:center; margin-bottom:32px;
+}
+#profile-honors-demo .badge-detail-art img {
+ display:block; width:100%; height:100%; object-fit:contain;
+ filter:drop-shadow(0 8px 12px #110a045c);
+}
+#profile-honors-demo .badge-detail-art::after {
+ content:""; position:absolute; inset:auto -10% -13px; height:24px; z-index:-1;
+ background:radial-gradient(ellipse,#ffd27972 3%,#d8973236 34%,transparent 71%);
+ pointer-events:none;
+}
+#profile-honors-demo .badge-details h2 {font-size:26px; font-weight:600; color:#ffe38b; line-height:1.25}
+#profile-honors-demo .badge-detail-description {
+ margin:14px auto 0; max-width:32ch; font-size:16px; line-height:1.5; color:#f1dec0;
+ overflow-wrap:anywhere;
+}
+#profile-honors-demo .badge-detail-status {
+ margin-top:auto; padding-top:26px; width:min(100%,277px);
+ font-size:16px; font-weight:600; color:#d4bf9e;
+}
+#profile-honors-demo .badge-detail-status::before {
+ content:""; display:block; height:1px; margin-bottom:12px;
+ background:linear-gradient(90deg,transparent,#d4a45f5e,transparent);
+}
+#profile-honors-demo .badge-detail-status[data-earned="true"] {color:#ffd77f}
 </style>
 <script>
 (() => {
@@ -601,8 +648,8 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     {id:'title', label:'Title'}
   ]
   const badges = [
-    {name:'Lion Voyager', art:'lion', category:'event', earned:true, valid:true},
-    {name:'Social King', art:'socialKing', category:'title', earned:false, valid:false}
+    {name:'Lion Voyager', art:'lion', description:'An event badge featuring a golden lion.', category:'event', earned:true, valid:true},
+    {name:'Social King', art:'socialKing', description:'A gold and crimson title that reads Social King.', category:'title', earned:false, valid:false}
   ]
   const tabs = ['Honors','Relations','Gift Atlas']
   let tab = 'Honors'
@@ -656,7 +703,7 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
   function render(reset = false) {
     const title = wallSubpage?.title ?? page
     header.innerHTML = title
-      ? `<div class="nav"><button data-back aria-label="Back">‹</button><span>${title}</span>${page === 'Badges' && !wallSubpage ? '<button data-help aria-label="Badge rules">⊙</button>' : '<span></span>'}</div>`
+      ? `<div class="nav"><button data-back aria-label="Back">‹</button><span>${wallSubpage?.badge ? '' : title}</span>${page === 'Badges' && !wallSubpage ? '<button data-help aria-label="Badge rules">⊙</button>' : '<span></span>'}</div>`
       : ''
     header.hidden = !page
     main.classList.toggle('live-profile', !page)
@@ -772,10 +819,11 @@ body { color:#272132; background:#f2eff5; font:15px/1.55 -apple-system,BlinkMacS
     main.innerHTML = collectibleGrid(page, validItems(items))
   }
   function renderBadgeDetails(item) {
-    const badgeCategory = badgeCategories.find(group => group.id === item.category)
-    main.innerHTML = `<section class="badge-details">
-      <div class="badge-niche"><img alt="" src="${art[item.art]}"></div>
-      <h2>${item.name}</h2><p>${badgeCategory?.label ?? ''} · ${item.earned ? 'Earned' : 'Not earned'}</p>
+    main.innerHTML = `<section class="badge-details" aria-labelledby="badge-detail-name">
+      <div class="badge-detail-art"><img alt="" src="${art[item.art]}"></div>
+      <h2 id="badge-detail-name">${item.name}</h2>
+      <p class="badge-detail-description">${item.description}</p>
+      <p class="badge-detail-status" data-earned="${item.earned}">${item.earned ? 'Earned' : 'Not Earned'}</p>
     </section>`
   }
   function renderEditor() {
