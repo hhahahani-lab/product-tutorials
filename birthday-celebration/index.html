@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生日庆典 · 前后台联动 Demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;color:#16335e;background:#f2f6fc}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:8px 16px;background:white;border-bottom:1px solid #cedcf1}
+nav{display:flex;gap:6px}button{background:#edf3fd;color:#16335e;border:0;border-radius:7px;padding:8px 13px;cursor:pointer}
+button[aria-pressed=true]{background:#2f6fe4;color:white}
+body{height:100dvh;display:flex;flex-direction:column}main{flex:1;min-height:0}@media(max-width:515px){header{justify-content:center;padding:6px 4px}header strong{display:none}}iframe{display:block;border:0;width:100%;height:100%}iframe[hidden]{display:none}
+</style>
+</head>
+<body>
+<header><strong>生日庆典 · 前后台联动</strong><nav aria-label="预览页面"><button data-view="activity" aria-pressed="true">活动页</button><button data-view="room" aria-pressed="false">直播间</button><button data-view="admin" aria-pressed="false">管理后台</button></nav></header>
+<main>
+  <iframe id="activity" title="生日庆典活动页"></iframe>
+  <iframe id="admin" title="生日庆典管理后台" hidden></iframe>
+</main>
+<script>
+const frames=[...document.querySelectorAll('iframe')];
+const ready=new Set();
+const pending=new Map(frames.map(frame=>[frame,[]]));
+function send(frame,message){
+  if(ready.has(frame))frame.contentWindow.postMessage(message,'*');
+  else pending.get(frame).push(message);
+}
+window.addEventListener('message',event=>{
+  const source=frames.find(frame=>frame.contentWindow===event.source);
+  const message=event.data;
+  if(!source||message?.channel!=='birthday-celebration-demo')return;
+  if(source.id==='activity'&&message.type==='view'){mark(message.data);return}
+  if(message.type==='ready'){
+    ready.add(source);
+    for(const item of pending.get(source).splice(0))send(source,item);
+    return;
+  }
+  for(const frame of frames)if(frame!==source)send(frame,message);
+});
+function mark(view){
+  for(const item of document.querySelectorAll('[data-view]'))item.setAttribute('aria-pressed',String(item.dataset.view===view));
+}
+for(const button of document.querySelectorAll('[data-view]'))button.onclick=()=>{
+  const view=button.dataset.view;
+  mark(view);
+  for(const frame of frames)frame.hidden=frame.id!==(view==='room'?'activity':view);
+  if(view!=='admin')send(frames[0],{channel:'birthday-celebration-demo',type:'navigate',data:view});
+};
+frames[0].src='activity.html?linked=1';
+frames[1].src='admin/index.html?linked=1';
+</script>
+</body>
+</html>

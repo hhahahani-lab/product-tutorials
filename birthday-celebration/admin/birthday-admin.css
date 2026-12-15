@@ -1,0 +1,51 @@
+.bca .bca-actions,.bca-dialog .bca-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.bca .pageHead p,.bca .filterBar label,.bca .bca-pager { font-size:12px; color:var(--muted); }
+.bca .filterBar { align-items:end; }
+.bca .filterBar label { display:grid; gap:4px; }
+.bca .filterBar .input,.bca .filterBar .select { width:auto; min-width:106px; }
+.bca .filterBar [type=search] { width:170px; }
+.bca .table { min-width:820px; margin:0; }
+.bca .table th,.bca .table td { padding:11px 12px; font-size:12px; white-space:nowrap; }
+.bca .table th:first-child,.bca .table td:first-child { padding-left:16px; }
+.bca .table td { font-variant-numeric:tabular-nums; }
+.bca .bca-link { color:var(--blue); border:0; background:transparent; padding:4px 2px; font-weight:700; }
+.bca .bca-pager { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:52px; padding:8px 16px; border-top:1px solid var(--line); }
+.bca .badge { font-size:11px; font-weight:650; }
+.bca .bca-ready { background:#e9f8ef; color:#16694c!important; }
+.bca .bca-missing { background:#fff1dc; color:#84531d!important; }
+.bca-dialog[open] { display:flex; flex-direction:column; }
+.bca-dialog { position:fixed; inset:0 0 0 auto; width:min(625px,100%); height:100dvh; max-height:100dvh; max-width:100%; margin:0; padding:0; border:0; background:var(--panel); color:var(--text); box-shadow:var(--shadow); }
+.bca-dialog::backdrop { background:#14315a66; }
+.bca-dialog.bca-confirmation { inset:0; margin:auto; height:auto; width:min(480px,calc(100% - 24px)); max-height:90dvh; border-radius:14px; }
+.bca-dialog header,.bca-dialog footer { display:flex; justify-content:space-between; align-items:center; flex:none; gap:10px; padding:13px 18px; background:var(--panel2); }
+.bca-dialog header { border-bottom:1px solid var(--line); }
+.bca-dialog footer { justify-content:flex-end; border-top:1px solid var(--line); }
+.bca-dialog h2,.bca-dialog h3 { margin:0; font-size:16px; }
+.bca-dialog h3 { margin-bottom:10px; font-size:14px; }
+.bca-dialog .bca-body { flex:1 1 auto; min-height:0; overflow:auto; padding:16px 18px; }
+.bca-dialog .bca-block + .bca-block { margin-top:18px; }
+.bca-dialog .bca-meta { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+.bca-dialog .bca-meta > div { padding:8px 10px; border-radius:8px; background:var(--panel3); }
+.bca-dialog dt,.bca-dialog .bca-note { color:var(--muted); font-size:12px; }
+.bca-dialog dd { margin:2px 0 0; font-size:13px; font-weight:650; overflow-wrap:anywhere; }
+.bca-dialog .bca-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.bca-dialog label { display:grid; align-content:start; gap:4px; margin:0; font-size:12px; }
+.bca-dialog .input,.bca-dialog .select { width:100%; min-width:0; }
+.bca-dialog input[type=file] { font-size:12px; width:100%; max-width:100%; }
+.bca-dialog .bca-wide { grid-column:1/-1; }
+.bca-dialog .bca-materials { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.bca-dialog figure { margin:0; padding:9px; background:var(--panel2); border:1px solid var(--line); border-radius:9px; }
+.bca-dialog figure img { display:block; width:100%; height:106px; object-fit:contain; border-radius:6px; background:var(--panel3); }
+.bca-dialog figure.bca-wide img { height:auto; max-height:155px; }
+.bca-dialog figcaption { display:flex; justify-content:space-between; gap:7px; margin-top:7px; font-size:12px; }
+.bca-dialog figcaption button,.bca-dialog figcaption a { border:0; background:none; color:var(--blue); font-size:12px; }
+.bca-dialog .bca-error { margin:8px 0 0; color:#a82e3e; font-size:12px; }
+.bca-dialog .bca-preview { max-width:100%; max-height:72dvh; display:block; margin:auto; object-fit:contain; }
+.bca-dialog .bca-log { display:grid; gap:8px; margin:0; padding:0; list-style:none; font-size:12px; }
+.bca-dialog .bca-note { margin:5px 0; }
+.bca .empty { font-size:13px; }
+.bca [hidden],.bca-dialog [hidden] { display:none!important; }
+@media(max-width:600px) {
+  .bca .pageHead { flex-direction:column; gap:10px; }
+  .bca-dialog header,.bca-dialog footer,.bca-dialog .bca-body { padding-inline:12px; }
+}
