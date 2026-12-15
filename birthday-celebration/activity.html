@@ -1381,7 +1381,7 @@ function renderRoomCake(){
   if(roomPage.hidden||!roomPreviewBooking)return;
   const booking=roomPreviewBooking;
   roomPage.contentWindow.postMessage({channel:'cake-room',action:'sync',goals:thresholds,
-    id:booking.id||'sample',person:booking.person?'User '+booking.person:'Mika',room:booking.room,points:booking.points||0,available:booking===roomSample||roomCakeAvailable(booking)},'*');
+    id:booking.id||'sample',room:booking.room,points:booking.points||0,available:booking===roomSample||roomCakeAvailable(booking)},'*');
 }
 window.addEventListener('message',e=>{
   if(e.source!==roomPage.contentWindow||e.data?.channel!=='cake-room'||roomPage.hidden)return;

@@ -38,7 +38,8 @@ button:active{background:#fff2}
 
 #announcements{position:absolute;left:3.8%;bottom:13%;width:69%;max-height:22%;display:flex;flex-direction:column;justify-content:flex-end;gap:1.1cqw;overflow:hidden;pointer-events:none;font-size:clamp(10px,3.28cqw,15px);line-height:1.38}
 #announcements p{margin:0;flex:none;align-self:flex-start;max-width:100%;background:rgba(32,13,33,.83);padding:1.4cqw 2.6cqw;border-radius:2.4cqw;color:#fff4ea;overflow-wrap:anywhere}
-#announcements b{color:#ffcf70;font-weight:650}
+#announcements p{white-space:pre-line}
+#announcements b{display:block;color:#ffcf70;font-weight:650}
 </style>
 </head>
 <body>
@@ -62,21 +63,25 @@ const send=action=>parent.postMessage({channel:'cake-room',action},'*');
 const levels=[17000,35000,77000,170000,350000];
 let sample=21000, currentId;
 const issued=new Map();
-function announce(id,person,tier){
+function announce(id,tier){
   if(id!==currentId){$('announcements').replaceChildren();currentId=id}
   const last=issued.get(id)??tier;
   // Sample successful grants only. Initial synchronization does not replay past awards.
+  // Illustrative draw results only. Amounts and durations come from each actual grant.
+  const winners=rows=>['Congrats to our Birthday Gift Pack '+(rows.length===1?'winner!':'winners!'),
+    ...rows.map(([name,reward])=>'🎁 '+name+' got '+reward+'!')].join('\n');
+  const packet=slots=>'🧧 A World Red Packet just dropped! '+slots+' spots available.';
   const grants=[
-    person+' received a 3-day birthday outfit!',
-    'Noor won VIP and Ali won Gold Beans!',
-    'World Red Packet sent! 30 spots available.',
-    'Hana won a party avatar frame and Sam won VIP!',
-    'World Red Packet sent! 80 spots available.'
+    '🎁 The birthday star got a 3-day birthday outfit!',
+    winners([['Noor','1 day of VIP'],['Ali','100 Gold Beans']]),
+    packet(30),
+    winners([['Hana','a 3-day party avatar frame'],['Sam','3 days of VIP']]),
+    packet(80)
   ];
   for(let level=last+1;level<=tier;level++){
     const line=document.createElement('p');
     const label=document.createElement('b');
-    label.textContent='Birthday Cake Lv. '+level+' · ';
+    label.textContent='🎉 Happy Birthday！';
     line.append(label,grants[level-1]);
     $('announcements').append(line);
   }
@@ -84,7 +89,7 @@ function announce(id,person,tier){
   const log=$('announcements');
   while(log.firstChild&&log.firstChild.getBoundingClientRect().top<log.getBoundingClientRect().top-.5)log.firstChild.remove();
 }
-function paint({points,id='sample',person='Mika',available=true,room,goals=levels}){
+function paint({points,id='sample',available=true,room,goals=levels}){
   $('roomCakeWidget').hidden=!available;
   $('roomDemoGift').disabled=!available;
   $('roomId').hidden=!room;
@@ -100,7 +105,7 @@ function paint({points,id='sample',person='Mika',available=true,room,goals=level
   meter.setAttribute('aria-valuenow',Math.min(points,goal));
   meter.firstElementChild.style.width=(Math.min(points/goal,1)*100)+'%';
   $('roomCakeNext').textContent=max?'MAX':(goal-points).toLocaleString('en-US')+' to go';
-  announce(id,person,tier);
+  announce(id,tier);
 }
 $('roomDemoGift').onclick=()=>embedded?send('gift'):paint({points:sample+=4200});
 function leave(){
