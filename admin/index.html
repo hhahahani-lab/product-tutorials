@@ -678,6 +678,7 @@ window.nextBusinessCycleStart=function(value){const n=new Date(new Date(value).g
       <div class="navGroup">活动奖励</div>
       <button class="navBtn" data-view="rewards" data-rewardmain="invitation"><span class="navIcon">✦</span>邀请新主播奖励</button>
       <button class="navBtn" data-view="rewards" data-rewardmain="room"><span class="navIcon">◇</span>房间贡献奖励</button>
+      <button class="navBtn" type="button" data-view="eliteWeeklyRewards"><span class="navIcon" aria-hidden="true">★</span>精英Agent／BD 周奖励</button>
     </nav>
     <div class="sidebarFoot"><b>示例环境</b><span>基于当前业务政策构建的示例数据，不执行真实操作。</span></div>
   </aside>
@@ -864,6 +865,30 @@ window.nextBusinessCycleStart=function(value){const n=new Date(new Date(value).g
         <div class="pageHead"><div><h2 id="rewardPageTitle">邀请新主播奖励</h2><p id="rewardPageDesc">按奖励周期查询奖励结果。</p></div><div class="actions"><button class="btn" onclick="exportRewards()">导出 CSV</button></div></div>
         <div class="panel">
           <div id="rewardContent"></div>
+        </div>
+      </section>
+      <section class="view" id="view-eliteWeeklyRewards" aria-labelledby="eliteWeeklyTitle">
+        <div class="pageHead"><div><h2 id="eliteWeeklyTitle">精英Agent／BD 周奖励</h2></div></div>
+        <div class="panel boListPanel">
+          <div class="filterBar">
+            <select class="select" id="eliteWeeklyPeriod" aria-label="结算周"></select>
+            <select class="select" id="eliteWeeklyType" aria-label="奖励类型">
+              <option value="">全部奖励类型</option><option value="Agent">Agent 奖励</option><option value="BD">BD 奖励</option>
+            </select>
+            <select class="select" id="eliteWeeklyStatus" aria-label="发放状态">
+              <option value="">全部发放状态</option><option value="Unissued">待发放</option><option value="Issued">已发放</option>
+            </select>
+            <input class="input" id="eliteWeeklySearch" type="search" inputmode="numeric" aria-label="搜索获奖人 UID" placeholder="输入获奖人 UID">
+          </div>
+          <div class="dailyMetricSummary eliteWeeklySummary" aria-live="polite">
+            <div><b id="eliteWeeklyIssuedAmount">0</b><span>已发 Coins</span></div>
+          </div>
+          <div class="table-responsive tableWrap">
+            <table class="table">
+              <thead><tr><th scope="col">结算周（UTC+5）</th><th scope="col">奖励类型</th><th scope="col">获奖人</th><th scope="col">统计团队</th><th scope="col">周收礼</th><th scope="col">奖励档位</th><th scope="col">应发 Coins</th><th scope="col">发放状态</th><th scope="col">实际发放时间（UTC+5）</th></tr></thead>
+              <tbody id="eliteWeeklyRows"></tbody>
+            </table>
+          </div>
         </div>
       </section>
     </div>
@@ -1096,7 +1121,7 @@ const roomRewards=[
   return {period:roomRewardPeriod,...row,...reward,payoutStatus:reward.coinReward?(row.payoutStatus||'Unissued'):null};
 });
 let state={view:'dashboard',appRole:'All',memberTab:'list',dataTab:'host',hostDataMode:'daily',dataManagementScopeUid:null,dataAgencyUid:null,settlementTab:'hostWeekly',settlementQueueStatus:null,rewardMain:'invitation',invitationTab:'recipient'};
-const titles={dashboard:['工作台','平台业务概览与待处理事项'],members:['成员管理','管理当前业务成员'],applications:['申请审核','审核新的业务角色申请'],data:['数据中心','平台业务数据查询与组织下钻'],settlement:['结算对账','财务审核、发布、用户确认与付款状态追踪'],rewards:['活动奖励','邀请奖励与房间奖励数据']};
+const titles={dashboard:['工作台','平台业务概览与待处理事项'],members:['成员管理','管理当前业务成员'],applications:['申请审核','审核新的业务角色申请'],data:['数据中心','平台业务数据查询与组织下钻'],settlement:['结算对账','财务审核、发布、用户确认与付款状态追踪'],rewards:['活动奖励','邀请奖励与房间奖励数据'],eliteWeeklyRewards:['精英Agent／BD 周奖励','活动奖励 / 精英Agent／BD 周奖励']};
 const statusZh={'Active':'启用','Suspended':'封禁','Pending':'待审核','Approved':'已通过','Rejected':'用户已拒绝','Pending Confirmation':'待用户确认','Confirmed':'用户已确认','Unpaid':'未付款','Paid':'已付款','Pending Finance Review':'待财务审核','Ready to Publish':'待发布','Published':'已发布','Issued':'已发放','Failed':'发放失败','Cancelled':'已取消','Eligible':'正常','Scheduled':'待生效','Expired':'已失效','Effective':'已生效','Terminated':'已解约','Claimed':'已领取','Unclaimed':'未领取','Unissued':'待发放','Qualified':'已达标','Not Qualified':'未达标'};
 const countryZh={'Pakistan':'巴基斯坦','UAE':'阿联酋','Philippines':'菲律宾','India':'印度','Singapore':'新加坡','Thailand':'泰国'};
 const typeZh={'Role Change':'角色变更','Host Reassignment':'Host 重新归属','Operations':'运营','Platform-direct':'平台主管'};
@@ -10329,3 +10354,12 @@ dialog.addEventListener('keydown',e=>{const tab=e.target.closest('[role=tab]');i
 if(location.hash==='#/event/award')open();
 })();
 </script>
+
+<style id="elite-weekly-rewards-style">
+#view-eliteWeeklyRewards #eliteWeeklyPeriod{width:260px;max-width:100%}
+#view-eliteWeeklyRewards .eliteWeeklySummary{grid-template-columns:minmax(150px,220px);padding:12px 16px 0}
+#view-eliteWeeklyRewards .tableWrap.boFixedTableViewport{height:auto!important;min-height:0!important;max-height:none!important}
+#view-eliteWeeklyRewards .table{min-width:1140px}
+#view-eliteWeeklyRewards .table th,#view-eliteWeeklyRewards .table td{white-space:nowrap}
+</style>
+<script src="elite-weekly-rewards.js"></script>

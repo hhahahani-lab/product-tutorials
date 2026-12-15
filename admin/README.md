@@ -1,6 +1,7 @@
 # 业务运营后台 Demo
 
 - [房间贡献周奖励调整 PRD](room-contribution-rewards.md)
+- [精英 Agent／BD 周奖励 PRD](elite-weekly-rewards-prd.md) · [Demo](index.html#/rewards/elite-weekly)
 
 - [在线预览](https://hhahahani-lab.github.io/product-tutorials/admin/)
 - [HTML](index.html)
