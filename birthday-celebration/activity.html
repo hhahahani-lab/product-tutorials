@@ -786,7 +786,6 @@ const clockOffset = 5 * 3600000;
 const minute = 60000;
 const iso = value => new Date(value + clockOffset).toISOString().slice(0,16);
 const parse = value => Date.parse(value + '+05:00');
-const midnightAfter = value => parse(iso(value).slice(0,10) + 'T00:00') + 86400000;
 const integer = value => Number(value).toLocaleString('en-US');
 const birthdayDisplay = value => value.replace('-', '.');
 const dateName = value => new Intl.DateTimeFormat('en',{month:'long',day:'numeric',timeZone:'UTC'}).format(new Date(value+'T00:00Z'));
@@ -814,13 +813,14 @@ function reset(mode){
   if(mode==='noBirthday') state.birthdays['10001']='';
   if(['live','noRoom','ended'].includes(mode)){
     state.booking={person:'10001',room:'88021',requester:requesterUid,start:parse('2026-12-11T17:30'),active:true,birthday:state.birthdays['10001']};
-    state.now=parse(mode==='ended'?'2026-12-12T09:00':'2026-12-11T20:00');
+    state.now=mode==='ended'?shared.cakeEnd(state.booking.start):state.booking.start+30*minute;
     state.bookings.push(state.booking);
     state.completed.add(attemptKey('10001',state.booking.start,state.booking.birthday));
     state.room=mode!=='noRoom';
     state.tier=2;state.points=35000;grantWear('10001');
     record('You · Birthday Entrance Effect');
   }
+  if(!inBirthdayMonth())state.myMonthly=0;
   if(dayOfBirthday(state.birthdays['10001']))grantWear('10001');
   viewedTier=state.tier>0?Math.min(state.tier+1,5):1;
   render();
@@ -973,6 +973,20 @@ function drawRanking(list,own){
   $('myRank').innerHTML=positionRow({...own,rank:rank||'–'},0,true);
 }
 let lastSnapshot;
+function inBirthdayMonth(){
+  return state.birthdays[requesterUid]?.slice(0,2)===iso(state.now).slice(5,7);
+}
+function advanceClock(next){
+  const previousMonth=iso(state.now).slice(0,7);
+  state.now=next;
+  if(previousMonth===iso(next).slice(0,7))return;
+  const prior=new Date(next+clockOffset);
+  prior.setUTCDate(1);
+  prior.setUTCMonth(prior.getUTCMonth()-1);
+  lastSnapshot=previousMonth===prior.toISOString().slice(0,7)?state.monthLeaders:undefined;
+  state.myMonthly=0;
+  state.monthLeaders=[];
+}
 function renderRank(){
   const past=rankPeriod==='past';
   const first=new Date(state.now+clockOffset);
@@ -991,10 +1005,8 @@ function renderRank(){
     return;
   }
   const seed=['Mika','Noor','Omar','Lina','Aisha','Sofia','Layla','Rami','Nadia','Samir'];
-  const month=iso(state.now).slice(5,7);
-  const ownEligible=state.birthdays[requesterUid]?.slice(0,2)===month;
   const list=Array.from({length:50},(_,i)=>({name:seed[i%seed.length]+(i>=10?' '+(1+Math.floor(i/10)):''),points:Math.max(100,Math.round(98500*Math.pow(.91,i))),room:i%3===1?null:String(88021+(i%5)),support:groups[i%3]}));
-  const me={name:'You',points:ownEligible?state.myMonthly:0,room:'88022',support:[]};
+  const me={name:'You',points:state.myMonthly,room:'88022',support:[]};
   if(me.points>0)list.push(me);
   list.sort((a,b)=>b.points-a.points);
   state.monthLeaders=list.slice(0,3);
@@ -1070,7 +1082,7 @@ function close(){
 }
 function openInfo(name){
   const views={
-    rules:['Rules','<h3>Birthday Benefits</h3><p>Your Birthday Gift Pack includes an avatar frame, badge, entrance ribbon and profile card frame. It is sent on your birthday and when your celebration starts. If both happen on the same date, one set is sent.</p><h3>Room Celebration</h3><p>Room owners, executives and admins can host for any birthday user in their birthday month. You can cancel before the start. Coins and gifted uses are not returned. Both the organizer and birthday user receive a system message on booking and cancellation. Only one celebration can start at a time in each room. If the room is open, the celebration starts automatically at the booked time. Only an actual start counts toward the annual limit.</p><h3>Birthday Cake</h3><p>Blessing Points count from the actual start until the next celebration starts in that room or midnight (UTC+5), whichever comes first. Rewards are announced in room chat. World Red Packets go to the celebration room at Levels 3 and 5. An unavailable room skips that packet without a later grant.</p><h3>Room Birthday Gift Packs</h3><p>At Levels 2 and 4, users in the celebration room at draw time can win. Draw from eligible users who sent gifts during the celebration first. If slots remain, draw from the other eligible users in the room. Each winner receives one item from the weighted prize pool. Winner counts and prize weights are configured separately for each level.</p><h3>Birthday Ranking</h3><p>All birthday users can rank by their eligible gifts received in their birthday month. Top 3 birthday users and each of their Top 3 supporters receive rewards. The ranking closes at 00:00 and rewards are sent at 00:10 on the first day of the next month.</p><h3>Birthday Changes</h3><p>You can correct your birthday once. Your new birthday can unlock another round this year. Past windows are not backfilled. Same-month ranking points continue in the same ranking.</p><h3>Customization</h3><p>Book a paid package and submit your customization materials at least 24 hours before your celebration. You can edit until the same deadline, including the free banner. Contact the official operations team if you cannot submit.</p>'],
+    rules:['Rules','<h3>Birthday Benefits</h3><p>Your Birthday Gift Pack includes an avatar frame, badge, entrance ribbon and profile card frame. It is sent on your birthday and when your celebration starts. If both happen on the same date, one set is sent.</p><h3>Room Celebration</h3><p>Room owners, executives and admins can host for any birthday user in their birthday month. You can cancel before the start. Coins and gifted uses are not returned. Both the organizer and birthday user receive a system message on booking and cancellation. Celebrations in the same room cannot overlap. If the room is open, the celebration starts automatically at the booked time. Only an actual start counts toward the annual limit.</p><h3>Birthday Cake</h3><p>For '+shared.cakeDurationText+' after the celebration starts, gifts sent to the birthday user in that room count toward the cake, even after midnight. The cake widget disappears when time is up. Rewards are announced in room chat. World Red Packets go to the celebration room at Levels 3 and 5. An unavailable room skips that packet without a later grant.</p><h3>Room Birthday Gift Packs</h3><p>At Levels 2 and 4, users in the celebration room at draw time can win. Draw from eligible users who sent gifts during the celebration first. If slots remain, draw from the other eligible users in the room. Each winner receives one item from the weighted prize pool. Winner counts and prize weights are configured separately for each level.</p><h3>Birthday Ranking</h3><p>All birthday users can rank by their eligible gifts received in their birthday month. Top 3 birthday users and each of their Top 3 supporters receive rewards. The ranking closes at 00:00 and rewards are sent at 00:10 on the first day of the next month.</p><h3>Birthday Changes</h3><p>You can correct your birthday once. Your new birthday can unlock another round this year. Past windows are not backfilled. If you stay in the same month, you keep earning points. If you change months, your existing points and your supporters’ contributions still count toward the old month’s results. No more points are added there. You start at zero in your new birthday month. Only gifts received after the change count toward the new ranking.</p><h3>Customization</h3><p>Book a paid package and submit your customization materials at least 24 hours before your celebration. You can edit until the same deadline, including the free banner. Contact the official operations team if you cannot submit.</p>'],
     history:['Records',state.records.length?'<div class="stack">'+state.records.map(item=>'<div class="reward" style="text-align:left">'+escapeHTML(item.text)+'<br><small>'+item.time+'</small></div>').join('')+'</div>':'<p class="note">No rewards yet.</p>'],
     rankRewards:['Rewards','<div class="three rank-awards">'+[1,2,3].map(rank=>
       '<div><h3>Top '+rank+'</h3>'+
@@ -1297,12 +1309,10 @@ function custom(kind,giftIndex,booking){
 function saveBirthday(form){
   const value=form.birthday.value;
   if(!value||state.locked){notify('Enter your birthday.');return}
-  const old=state.birthdays['10001'];
   state.birthdays['10001']=value.slice(5,10);
   shared.publish('birthday',{uid:requesterUid,birthday:state.birthdays[requesterUid]});
   state.locked=true;
   if(dayOfBirthday(state.birthdays['10001']))grantWear('10001');
-  if(old?.slice(0,2)!==state.birthdays['10001'].slice(0,2))state.myMonthly=0;
   close();render();notify('Birthday updated.');
 }
 function saveBooking(form){
@@ -1311,7 +1321,7 @@ function saveBooking(form){
   const start=parse(form.bookingDate.value+'T'+form.bookingTime.value);
   if(!form.bookingDate.value||!form.bookingTime.value){notify('Select a celebration date and start time.');return}
   const issue=shared.bookingIssue({person,room,requester:requesterUid,start,birthday,now:state.now,
-    roomBusy:state.bookings.some(item=>item.room===room&&item.start===start),
+    roomBusy:state.bookings.some(item=>!item.missed&&item.room===room&&shared.cakeOverlap(item.start,start)),
     hasPending:state.bookings.some(item=>item.person===person&&!item.active&&!item.missed),
     hasHosted:Number.isFinite(start)&&state.completed.has(attemptKey(person,start,birthday))});
   const errors={busy:'This room already has a celebration at that time. Choose another time.',id:'Enter the user ID and room ID.',time:'Choose a future start time.',birthday:'This user needs a saved birthday.',month:'Choose a date in the birthday user’s birthday month.',permission:'Your account cannot manage this room.',pending:'This birthday user already has a booking.',hosted:'This celebration has already been hosted.'};
@@ -1345,7 +1355,7 @@ function saveCustom(form){
   clearPhoto();openBookings(customizationBooking.id);notify('Customization saved.');
 }
 function roomCakeAvailable(booking){
-  return booking.active===true&&booking.roomAvailable!==false&&state.now<(booking.endedAt??midnightAfter(booking.start));
+  return booking.active===true&&booking.roomAvailable!==false&&state.now>=booking.start&&state.now<shared.cakeEnd(booking.start);
 }
 let roomPreviewBooking;
 function focusCelebrationCake(booking){
@@ -1394,7 +1404,7 @@ window.addEventListener('message',e=>{
   }
 });
 function startBooking(booking){
-  state.now=Math.max(state.now,booking.start);
+  advanceClock(Math.max(state.now,booking.start));
   if(booking.active||booking.missed)return;
   if(booking.roomAvailable===false){
     booking.missed=true;
@@ -1402,9 +1412,6 @@ function startBooking(booking){
     render();
     if(!$('overlay').hidden&&modalKind==='bookings')openBookings();
     return;
-  }
-  for(const prev of state.bookings){
-    if(prev.room===booking.room&&roomCakeAvailable(prev))prev.endedAt=booking.start;
   }
   booking.active=true;booking.points=0;booking.tier=0;
   if(!roomPage.hidden&&roomPreviewBooking?.room===booking.room)roomPreviewBooking=booking;
@@ -1419,7 +1426,7 @@ function startBooking(booking){
 function simulateGift(){
   if(bookingStatus()!=='live'||!roomCakeAvailable(state.booking))return;
   state.points+=4200;
-  if(state.booking.person==='10001')state.myMonthly+=4200;
+  if(state.booking.person===requesterUid&&inBirthdayMonth())state.myMonthly+=4200;
   const next=thresholds.findLastIndex(goal=>state.points>=goal)+1;
   for(let level=state.tier+1;level<=next;level++){
     const redPacket=level===3||level===5;
@@ -1695,7 +1702,11 @@ function syncBooking(record){
 }
 shared.subscribe((type,data)=>{
   if(type==='navigate'){
-    if(data==='room')openCelebrationRoom(state.bookings.find(b=>ownsBooking(b)&&roomCakeAvailable(b))||roomSample);
+    if(data==='room'){
+      const live=state.bookings.find(b=>ownsBooking(b)&&roomCakeAvailable(b));
+      const previous=state.bookings.filter(b=>ownsBooking(b)&&b.active).sort((a,b)=>b.start-a.start)[0];
+      openCelebrationRoom(live||(previous?{room:previous.room,ordinary:true}:roomSample));
+    }
     else if(data==='activity')leaveCelebrationRoom();
     return;
   }
@@ -1720,17 +1731,19 @@ shared.subscribe((type,data)=>{
   }
 });
 setInterval(()=>{
-  const previousDay=iso(state.now).slice(0,10);
-  state.now+=1000;
+  const previousTime=state.now;
+  const previousDay=iso(previousTime).slice(0,10);
+  advanceClock(state.now+1000);
   if(!$('overlay').hidden){
     if(modalKind==='bookings'&&state.bookings.some(b=>ownsBooking(b)&&deadlineFor(b.start)<state.now&&deadlineFor(b.start)>=state.now-1000))openBookings();
     if(modalKind==='form'&&$('bookingForm')&&$('bookingDeadline').textContent&&!$('bookingDeadline').querySelector('.booking-help')){const f=$('bookingForm');const due=deadlineFor(parse(f.bookingDate.value+'T'+f.bookingTime.value));if(state.now>due)refreshBookDeadline()}
     if(modalKind==='custom'&&closedForUpload(customizationBooking)){clearPhoto();openBookings(customizationBooking.id)}
   }
   for(const booking of state.bookings)if(!booking.active&&!booking.missed&&state.now>=booking.start)startBooking(booking);
-  if(previousDay.slice(0,7)!==iso(state.now).slice(0,7)){lastSnapshot=state.monthLeaders;state.myMonthly=0;state.monthLeaders=[];}
-  if(previousDay!==iso(state.now).slice(0,10)){
-    for(const [person,birthday] of Object.entries(state.birthdays)){if(dayOfBirthday(birthday))grantWear(person)}
+  const cakeEnded=state.bookings.some(b=>b.active&&previousTime<shared.cakeEnd(b.start)&&state.now>=shared.cakeEnd(b.start));
+  const dayChanged=previousDay!==iso(state.now).slice(0,10);
+  if(dayChanged||cakeEnded){
+    if(dayChanged)for(const [person,birthday] of Object.entries(state.birthdays)){if(dayOfBirthday(birthday))grantWear(person)}
     render();renderRoomCake();if(!$('overlay').hidden&&modalKind==='bookings')openBookings();return
   }
   updateTime();

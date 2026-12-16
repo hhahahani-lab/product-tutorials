@@ -244,7 +244,7 @@ window.BirthdayCelebrationAdmin = (() => {
       const birthdayDate=birthdays[birthday];
       const eventYear=Number.isFinite(starts)?shared.localTime(starts).slice(0,4):'';
       const issue=shared.bookingIssue({person:birthday,room,requester,start:starts,birthday:birthdayDate,now:now(),
-        roomBusy:records.some(row=>row.status!=='cancelled'&&row.room===room&&row.starts===starts),
+        roomBusy:records.some(row=>!['cancelled','missed'].includes(row.status)&&row.room===room&&shared.cakeOverlap(row.starts,starts)),
         hasPending:records.some(row=>row.birthday===birthday&&row.status==='scheduled'&&row.starts>now()),
         hasHosted:records.some(row=>row.birthday===birthday&&row.status==='started'&&shared.localTime(row.starts).slice(0,4)===eventYear&&row.birthdayDate===birthdayDate)});
       const messages={busy:'同一房间该时段已有庆典，请更换时间。',id:'寿星 UID、房间 ID 和预约人 UID 均需填写数字。',time:'请选择未来的开场时间。',birthday:'该寿星尚未登记生日，或不在演示账号范围内。',month:'请选择寿星生日月内的开场时间。',permission:'该预约人无权管理此活动房间。',pending:'这位寿星已有一条有效预约。',hosted:'这位寿星已使用本轮庆典次数。'};

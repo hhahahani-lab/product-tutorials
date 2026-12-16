@@ -1,5 +1,12 @@
 window.BirthdayCelebrationDemo = (() => {
   const hour = 3600000;
+  // Local stand-in for the server's event settings, shared by both booking flows.
+  const cakeDurationMinutes = 120;
+  const cakeEnd = start => start + cakeDurationMinutes * 60000;
+  const cakeOverlap = (a,b) => a < cakeEnd(b) && b < cakeEnd(a);
+  const cakeDurationText = cakeDurationMinutes % 60
+    ? cakeDurationMinutes + ' minutes'
+    : cakeDurationMinutes / 60 + (cakeDurationMinutes === 60 ? ' hour' : ' hours');
   const demoNow = Date.parse('2026-12-14T10:00:00+05:00');
   const giftExamples=()=>[
     {id:'GR-1002',uid:'10001',plan:'Joy',count:2,used:0,operator:'运营账号',time:demoNow-12*hour},
@@ -37,5 +44,5 @@ window.BirthdayCelebrationDemo = (() => {
     if(hasHosted)return 'hosted';
     return '';
   }
-  return {hour,giftExamples,demoNow,accounts,localTime,createdId,isLinked,publish,subscribe,bookingIssue};
+  return {hour,cakeEnd,cakeOverlap,cakeDurationText,giftExamples,demoNow,accounts,localTime,createdId,isLinked,publish,subscribe,bookingIssue};
 })();
