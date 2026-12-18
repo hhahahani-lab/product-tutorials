@@ -281,8 +281,8 @@ html:has(#yaloka-win-settings[open]){overflow:hidden}
       <div class="yl-actions">
         <div data-icon="chat"><span>Chat</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M7 13.5q5 7 10 0"/><path stroke-width="2.2" d="M9 9h.01m6 0h.01"/></svg></div>
         <div data-icon="pk"><span>PK Connection</span></div>
-        <div data-icon="bubble"><span></span></div>
-        <div data-icon="clover"><span></span></div>
+        <div data-icon="bubble" title="连线开关"><span></span></div>
+        <div data-icon="clover" title="一键送礼"><span></span></div>
         <div data-icon="messages"><svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0 0 19h7.7q.9 0 .6-.9l-.9-2.8A9.5 9.5 0 0 0 12 2.5Z"/><path stroke-width="2.8" d="M7.6 12h.01m4.4 0h.01m4.4 0h.01"/></svg></div>
         <button type="button" data-icon="more" aria-label="更多" aria-haspopup="dialog" aria-controls="yaloka-win-settings"><svg viewBox="0 0 24 24"><path d="M5.5 6h10M5.5 12h13M5.5 18h7"/></svg></button>
         <div data-icon="game"><span></span></div>
@@ -347,7 +347,7 @@ const rooms=[
   ['voice','语聊房 · 观众','chat',null],
   ['owner','语聊房 · 房主','chat',null]
 ];
-const names={pk:'PK Connection',chat:'聊天和表情',bubble:'双色气泡',messages:'消息',more:'更多工具',clover:'四叶草',game:'游戏',gift:'礼物'};
+const names={pk:'PK Connection',chat:'聊天和表情',bubble:'连线开关',messages:'消息',more:'更多工具',clover:'一键送礼',game:'游戏',gift:'礼物'};
 const layouts={
   even:{aux:36.94,messages:49.53,more:62.12,game:75.785,gift:91.2},
 
@@ -386,17 +386,28 @@ for(const section of root.querySelectorAll('[data-sort]')){
  const buttons=[...document.querySelectorAll('button[data-icon=more]')];
  const storageKey='yaloka.toolbar.effects.v1';
  let source=null,previousScroll=0;
- function preview(){
-   find('.yr-win').hidden=!find('[name=banners]').checked;
-   find('.yr-chat').hidden=!find('[name=messages]').checked;
+ const banner=find('.yr-win'),chat=find('.yr-chat'),cards=[...chat.children];
+ const banners=find('[name=banners]'),messages=find('[name=messages]');
+ let nextCard=0,winTimer;
+ // Simulate incoming wins. Discard filtered events without changing the visible chat history.
+ function incomingWin(){
+   banner.hidden=!banners.checked;
+   const card=cards[nextCard++ % cards.length];
+   if(!messages.checked)return;
+   chat.append(card.cloneNode(true));
+   if(chat.childElementCount>cards.length)chat.firstElementChild.remove();
+ }
+ function startRoom(){
+   chat.replaceChildren();
+   nextCard=0;
+   cards.forEach(incomingWin);
  }
  try{
    const stored=JSON.parse(localStorage.getItem(storageKey));
    for(const el of controls) if(typeof stored?.[el.name]==='boolean')el.checked=stored[el.name];
  }catch{}
- preview();
  sheet.addEventListener('change',()=>{
-   preview();
+   if(!banners.checked)banner.hidden=true;
    try{localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(controls.map(el=>[el.name,el.checked]))))}catch{}
  });
  // Each icon is centered on its source screenshot. Text and touch targets are laid out separately.
@@ -466,12 +477,14 @@ for(const section of root.querySelectorAll('[data-sort]')){
  }
 
  function render(state){
+   clearInterval(winTimer);
    const opener=buttons.find(el=>el.closest('[data-room]').dataset.room===state?.room);
    if(!opener){
      if(dialog.open){dialog.close();source?.focus({preventScroll:true})}
      return;
    }
    const page=state.page,was=phone.dataset.page,newRoom=!dialog.open||source!==opener;
+   if(source!==opener)startRoom();
    source=opener;
    const label=opener.closest('.yl-item').querySelector('h3').textContent;
    dialog.dataset.room=state.room;
@@ -484,6 +497,7 @@ for(const section of root.querySelectorAll('[data-sort]')){
    tools.hidden=!basic;
    modal.hidden=basic;
    options.hidden=example.hidden=!wins;
+   if(wins)winTimer=setInterval(incomingWin,5000);
    existing.hidden=wins||basic;
    find('#yr-title').textContent=heading;
    if(!dialog.open)dialog.showModal();
