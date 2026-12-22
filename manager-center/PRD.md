@@ -31,10 +31,10 @@
 
 | 登录角色 | 团队成员类型 | 首页可邀请 | Review Apply 申请类型 |
 | --- | --- | --- | --- |
-| Manager | Super Admin、Admin、BD、Agency、Host | Super Admin、Admin、BD、Agency | Super Admin、Admin、BD、Agency |
-| Super Admin | Admin、BD、Agency、Host | Admin、BD、Agency | Admin、BD、Agency |
-| Admin | BD、Agency、Host | BD、Agency | BD、Agency |
-| BD | Agency、Host | Agency | Agency、Host |
+| Manager | Super Admin、Admin、BD、Agency、Host | Host、Agency、BD、Admin、Super Admin、Coin Trader | Super Admin、Admin、BD、Agency |
+| Super Admin | Admin、BD、Agency、Host | Host、Agency、BD、Admin | Admin、BD、Agency |
+| Admin | BD、Agency、Host | Host、Agency、BD | BD、Agency |
+| BD | Agency、Host | Host、Agency | Agency、Host |
 
 保留 **Admin 的 Send Props** 和 **BD 的 Review Info**。按《角色与组织规则》，Admin 当前暂未开放，正式环境按开放范围显示对应入口、邀请和申请类型。Manager 邀请 Super Admin 后由后台审核，管理中心可查看进度，不能代为审批。
 
@@ -59,7 +59,12 @@
 | Team Agency | 当前角色通过下级管理角色间接管理的代理团队。BD 无此范围 |
 | Total Data | 合并上述范围，代理数与主播数分别按各自 UID 去重 |
 
-邀请人选择目标角色后可分别复制邀请链接和邀请码。WhatsApp 联系方式按登录 UID 保存，取消编辑时保留原值。
+Invite Team 按第 2.2 节「首页可邀请」的顺序显示选项，默认选中 Host。同一 UID 在管理中心和代理中心共用一个邀请码。切换邀请对象时，仅切换申请链接，链接与邀请码可分别复制。
+
+- 通过 Host 链接申请并获批的主播，归属邀请人本人经营的 Agency。
+- 仅 Manager 可复制 Coin Trader 申请链接。该邀请不增加团队成员类型或管理中心的审核权限，申请沿用《币商审核流程》。
+
+WhatsApp 联系方式按登录 UID 保存，取消编辑时保留原值。
 
 ## 5. 团队管理 Team Management
 
