@@ -5471,6 +5471,7 @@ function teamPopup(title,markup){
  return dlg;
 }
 function inspect(uid){
+ if(wide.matches&&current()==='teamData')return;
  const m=members().find(x=>x.uid===String(uid));
  if(!m||Team.own(m))return;
  if(!wide.matches){Team.showDetail(m);return}
@@ -5607,15 +5608,16 @@ function teamRows(){
  function who(m){
   const self=Team.own(m),alias=Team.description(m);
   const content=person(m,'UID '+m.uid+(self?' · You':''),self?'':alias);
-  return self?content:`<button class="openWho" onclick="PC.desk.inspect('${m.uid}')">${content}</button>`
+  return weekly||self?content:`<button class="openWho" onclick="PC.desk.inspect('${m.uid}')">${content}</button>`
  }
  const page=listPage(list);
- const rows=page.items.map(m=>`<tr data-person="${m.uid}" aria-selected="false"><td>${who(m)}</td>
+ const rows=page.items.map(m=>`<tr data-person="${m.uid}"${weekly?'':' aria-selected="false"'}><td>${who(m)}</td>
  ${host?'':`<td class="levelCell">${esc(m.level||'—')}</td>`}
  <td>${host?esc(m.agencyName||m.directSuperiorName):namedRole(m.directSuperiorName,m.directSuperiorRole)}</td>
  ${weekly?fields(m).map(([,v])=>`<td class="num">${v}</td>`).join(''):countLinks(m)}
- <td>${memberChip(m)}</td><td class="actionsCell">${Team.actions(m)||'—'}</td></tr>`);
- const headers=[...left,...extra,'Status','Actions'];
+ <td>${memberChip(m)}</td>${weekly?'':`<td class="actionsCell">${Team.actions(m)||'—'}</td>`}</tr>`);
+ const headers=[...left,...extra,'Status'];
+ if(!weekly)headers.push('Actions');
  return `<div class="browse ${weekly?'weeklyData':'roster'} ${host?'hostList':role==='Agent'?'agencyList':'managerList'}">${table(headers,rows)}</div>${page.pager}`
 }
 
@@ -6605,7 +6607,7 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .teamBook .weeklyData .pctable th:nth-child(3){width:11%}
 #root.pc .teamBook .weeklyData .pctable th:first-child{width:20%}
 #root.pc .teamBook .weeklyData .pctable th:nth-child(2){width:14%}
-#root.pc .teamBook .weeklyData .pctable tr>:is(td,th):nth-child(n+3):nth-last-child(n+3){padding-inline:7px}
+#root.pc .teamBook .weeklyData .pctable tr>:is(td,th):nth-child(n+3):nth-last-child(n+2){padding-inline:7px}
 #root.pc .ledger .pctable table :is(th,td):nth-last-child(2){padding-inline:5px}
 #root.pc .ledger .pctable table :is(th,td):nth-last-child(4){padding-inline:6px}
 #root.pc .ledger .pctable table th:nth-last-child(4){width:11%}
@@ -6627,7 +6629,7 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .ledger .pcchip{padding-inline:6px}
 #root.pc .ledger .pctable table th:first-child{width:112px}
 #root.pc .ledger .pctable table :is(th,td):first-child{padding-left:11px;padding-right:4px}
-#root.pc .teamBook .weeklyData .pctable tr>:is(td,th):nth-child(n+3):nth-last-child(n+3){padding-inline:4px}
+#root.pc .teamBook .weeklyData .pctable tr>:is(td,th):nth-child(n+3):nth-last-child(n+2){padding-inline:4px}
 }
 @media(max-width:1080px){
 #root.pc .teamBook .weeklyData .pctable th:first-child{width:18%}
@@ -6654,10 +6656,10 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .weeklyData .pctable .sortKey{max-width:100%;overflow-wrap:normal}
 #root.pc .weeklyData .pctable .sortKey span{flex:none;font-size:12px;width:9px;line-height:1;opacity:0}
 #root.pc .weeklyData .pctable .sortKey:is(.on,:hover) span{opacity:1}
-#root.pc .teamBook .weeklyData .pctable tr>:is(th,td):nth-child(n+3):nth-last-child(n+3){padding-inline:4px}
+#root.pc .teamBook .weeklyData .pctable tr>:is(th,td):nth-child(n+3):nth-last-child(n+2){padding-inline:4px}
 }
 @media(min-width:960px) and (max-width:1080px){
-#root.pc .teamBook .weeklyData .pctable tr>:is(th,td):nth-child(n+3):nth-last-child(n+3){padding-inline:1px 3px}
+#root.pc .teamBook .weeklyData .pctable tr>:is(th,td):nth-child(n+3):nth-last-child(n+2){padding-inline:1px 3px}
 #root.pc .weeklyData .pctable .sortKey{gap:1px}
 }
 @media(min-width:960px) and (max-width:1200px){
@@ -6692,7 +6694,8 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .teamBook .roster.agencyList .pctable th:first-child{width:26%}
 #root.pc .teamBook .roster.agencyList .pctable th:nth-child(3){width:22%}
 #root.pc .teamBook .browse .pctable td.levelCell{font-size:13px;font-weight:450;color:#e4e3f0}
-#root.pc .teamBook .weeklyData:not(.hostList) .pctable{container-type:inline-size;--columns:calc(100cqi - clamp(96px,8vw,136px) - 145px)}
+#root.pc .teamBook .weeklyData .pctable{container-type:inline-size;--status-width:clamp(84px,8vw,136px);--columns:calc(100cqi - var(--status-width))}
+#root.pc .pcwrap .teamBook .weeklyData .pctable tr>:is(th,td):last-child:not([colspan]){width:var(--status-width);padding-inline:4px 10px}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable thead th:first-child{width:calc(var(--columns) * .228)}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable thead th:nth-child(2){width:calc(var(--columns) * .083)}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable thead th:nth-child(3){width:calc(var(--columns) * .165);text-align:left;padding-left:10px}
@@ -6713,8 +6716,7 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .teamBook .roster:not(.hostList) .pctable th:nth-child(2){width:8%}
 }
 @media(min-width:960px) and (max-width:1200px){
-#root.pc .teamBook .weeklyData:not(.hostList) .pctable{container-type:inline-size;--columns:calc(100cqi - 202px)}
-#root.pc .teamBook .weeklyData:not(.hostList) .pctable tr>:is(th,td):nth-child(n+4):nth-last-child(n+3){padding-inline:1px 3px}
+#root.pc .teamBook .weeklyData:not(.hostList) .pctable tr>:is(th,td):nth-child(n+4):nth-last-child(n+2){padding-inline:1px 3px}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable thead th:first-child{width:calc(var(--columns) * .22)}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable thead th:nth-child(6){width:calc(var(--columns) * .15)}
 #root.pc .teamBook .weeklyData:not(.hostList) .pctable tr>th:nth-child(3){padding-right:2px}
@@ -6937,7 +6939,6 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
  #root.pc .tmSheet .tmFor{text-align:left}
  #root.pc .teamBook .pctable .pcperson small{white-space:normal;overflow-wrap:normal}
  #root.pc .teamBook .pctable tr>:is(th,td):last-child:not([colspan]){width:230px}
- #root.pc .teamBook .weeklyData:not(.hostList) .pctable{--columns:calc(100cqi - clamp(96px,8vw,136px) - 230px)}
  #root.pc .teamBook .pctable .actionsCell button+button{margin-left:14px;min-width:0}
  #root.pc .teamBook .pctable .actionsCell button{font-size:13px;vertical-align:middle}
  #root.pc .teamBook .pctable .openWho{text-align:left}
@@ -6946,30 +6947,22 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 }
 @media(min-width:960px) and (max-width:1330px){
  #root.pc .teamBook .pctable tr>:is(th,td):last-child:not([colspan]){width:151px;padding-inline:2px 12px}
- #root.pc .teamBook .weeklyData:not(.hostList) .pctable{--columns:calc(100cqi - clamp(96px,8vw,136px) - 151px)}
  #root.pc .teamBook .pctable .actionsCell button+button{margin-left:10px}
 }
 @media(min-width:960px) and (max-width:1200px){
  #root.pc .teamBook .pctable tr>:is(th,td):last-child:not([colspan]){width:128px;padding-inline:0 8px}
- #root.pc .teamBook .weeklyData:not(.hostList) .pctable{--columns:calc(100cqi - 211px)}
  #root.pc .teamBook .pctable .actionsCell button+button{margin-left:8px}
  #root.pc .teamBook .pctable .actionsCell button{font-size:12px}
  #root.pc .teamViews .pcsegment button{font-size:12px;padding-inline:9px}
  #root.pc .teamViews .pctabs{gap:12px}
 }
 
-@media(min-width:1201px){
- #root.pc .teamBook .weeklyData.hostList .pctable{container-type:inline-size;--host-space:calc(100cqi - clamp(96px,8vw,136px) - 230px)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:first-child{width:calc(var(--host-space)*.239)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(2){width:calc(var(--host-space)*.19)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(3){width:calc(var(--host-space)*.14)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(4){width:calc(var(--host-space)*.15)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(5){width:calc(var(--host-space)*.14)}
- #root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(6){width:auto}
-}
-@media(min-width:1201px) and (max-width:1330px){
- #root.pc .teamBook .weeklyData.hostList .pctable{--host-space:calc(100cqi - clamp(96px,8vw,136px) - 151px)}
-}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:first-child{width:calc(var(--columns)*.239)}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(2){width:calc(var(--columns)*.19)}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(3){width:calc(var(--columns)*.14)}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(4){width:calc(var(--columns)*.15)}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(5){width:calc(var(--columns)*.14)}
+#root.pc .teamBook .weeklyData.hostList .pctable thead th:nth-child(6){width:auto}
 </style><style>
 #root.app .toolGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;container-type:inline-size;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 #root.app .toolGrid .toolTile{border:0;background:#302542;border-radius:clamp(15px,5.6cqi,22px);padding:12px 3px;min-width:0;min-height:clamp(88px,25.4cqi,106px);gap:9px;justify-content:flex-start}
@@ -7080,8 +7073,6 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
  #root.pc .pctable thead th{font-size:13px}
  #root.pc .pcwrap .pcbox .filterLine .pcsearch input,#root.pc .pcwrap .pcbox .filterLine select{font-size:14px}
  #root.pc .pcwrap .teamBook .pctable tr>:is(th,td):last-child:not([colspan]){width:152px;padding-right:16px}
- #root.pc .pcwrap .teamBook .weeklyData .pctable{--columns:calc(100cqi - clamp(96px,8vw,136px) - 152px)}
- #root.pc .pcwrap .teamBook .weeklyData.hostList .pctable{--host-space:calc(100cqi - clamp(96px,8vw,136px) - 152px)}
  #root.pc .analysisBook .pctable .num{font-size:13px}
 }
 @media(max-width:1239px){
