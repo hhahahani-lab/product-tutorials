@@ -1,6 +1,6 @@
 # 2027 情人节活动 PRD · Rose Destiny
 
-Yaloka / MeMe · 评审稿　[活动 Demo](index.html) · [双人合影](index.html#photo) · [日榜](index.html#daily) · [总榜](index.html#overall) · [相册门槛与素材清单](rewards.html) · [五档奖励预览](album-rewards.png)
+Yaloka / MeMe · 评审稿　[活动 Demo](index.html) · [页面截图与 PRD 说明](screenshots.html) · [双人合影](index.html#photo) · [日榜](index.html#daily) · [总榜](index.html#overall) · [相册门槛与素材清单](rewards.html) · [五档奖励预览](album-rewards.png)
 
 ## 一、活动范围
 
