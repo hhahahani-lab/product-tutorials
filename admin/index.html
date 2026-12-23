@@ -10001,6 +10001,11 @@ open();
 .ea-giftrow-count{grid-template-columns:minmax(140px,1fr) 64px}
 .ea-reward-section{border:1px solid #dfe6f0;border-radius:8px;padding:18px;margin:18px 0;background:#fbfcff}.ea-reward-grouphead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px;font-size:14px}.ea-reward-section .ea-rewardrow{background:#fff}.ea-reward-overview{padding:12px 0;font-size:13px;color:#697b94}.ea-unconfigured{color:#b96816;font-size:12px;font-weight:500}
 .ea-reward-tabs{display:flex;gap:8px;overflow-x:auto;position:sticky;top:-24px;z-index:3;background:#fff;padding:12px 0;border-bottom:1px solid #e4eaf2;margin-bottom:18px;scrollbar-width:thin}.ea-reward-tabs button{flex:0 0 auto;min-width:170px;max-width:240px;padding:11px 15px;border:1px solid #dfe6f0;border-radius:7px;background:#f8fafc;color:#53657e;text-align:left;cursor:pointer}.ea-reward-tabs b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.ea-reward-tabs small{display:block;margin-top:6px;font-size:12px}.ea-reward-tabs [aria-selected=true]{background:#edf4ff;border-color:#5185db;color:#285da7}#reward-panel{padding-top:6px}
+.ea-host-rank-hint{align-self:end;padding-bottom:8px}
+@media(max-width:780px){
+  .ea-rewardrow .ea-field:has([data-key="recipient"]),.ea-host-rank-hint{grid-column:1/-1}
+  .ea-host-rank-hint{padding-bottom:0}
+}
 .ea-dialog:has([name="agencyBasis"]) .ea-block{min-width:0}
 .ea-dialog .ea-formbody{scrollbar-width:none}
 .ea-dialog .ea-formbody::-webkit-scrollbar{display:none}
@@ -10056,7 +10061,46 @@ const reward=()=>({type:'金币',resource:'',amount:100,weight:1,days:1,gender:'
 const rule=(v)=>Object.assign(baseRule(),v);
 const hasRankRewards=r=>['D','H'].includes(r.template);
 const agencyPeriods=['单日','单周','单月','活动期累计'];
-const agencyRecipients=['代理','旗下贡献前三名主播（每人一份）','旗下贡献第 1 名主播','旗下贡献第 2 名主播','旗下贡献第 3 名主播'];
+const agencyRecipients=['代理','旗下主播'];
+function normalizeAgencyPrize(p){
+  // Preserve the exact recipients of awards saved before host ranges were configurable.
+  const single=/^旗下贡献第 ([123]) 名主播$/.exec(p.recipient);
+  if(single||p.recipient==='旗下贡献前三名主播（每人一份）'){
+    p.recipient='旗下主播';
+    p.hostMin=single?single[1]:'1';
+    p.hostMax=single?single[1]:'3';
+  }
+  if(p.recipient!=='旗下主播'){
+    delete p.hostMin;
+    delete p.hostMax;
+  }
+}
+function agencyPrizeFields(p,inp,sel){
+  const recipient=agencyRecipients.includes(p.recipient)?p.recipient:'请选择';
+  const options=recipient==='请选择'?['请选择',...agencyRecipients]:agencyRecipients;
+  let html=field('奖励接收对象',sel('recipient',recipient,options),false,true);
+  if(recipient==='旗下主播'){
+    const rank=(label,key)=>field(label,inp(key,p[key]??'','number','min="1" step="1"'),false,true);
+    html+=rank('主播贡献起始名次','hostMin')+rank('主播贡献结束名次','hostMax')
+      +'<div class="ea-host-rank-hint ea-hint">每家获奖代理单独排名，区间内每位主播各得一份。</div>';
+  }
+  return html;
+}
+function agencyPrizePreview(p){
+  const rank=(min,max)=>String(min)===String(max)?'第 '+esc(min)+' 名':'第 '+esc(min)+'～'+esc(max)+' 名';
+  const target=p.recipient==='旗下主播'?'旗下主播贡献'+rank(p.hostMin,p.hostMax)+'（每人一份）'
+    :p.recipient==='代理'?'代理本人':'接收对象待选择';
+  return '代理'+rank(p.min,p.max)+' · '+target+' · ';
+}
+function agencyPrizeError(p){
+  if(!agencyRecipients.includes(p.recipient))return '请选择奖励接收对象';
+  const range=(label,min,max)=>{
+    if(!int(min)||!int(max))return label+'须填写正整数';
+    if(+min>+max)return label+'的起始名次不能大于结束名次';
+    return '';
+  };
+  return range('代理名次',p.min,p.max)||(p.recipient==='旗下主播'?range('主播贡献名次',p.hostMin,p.hostMax):'');
+}
 const needsSource=r=>r.template==='H'&&r.qualification==='指定规则达标';
 function agencyRule(){
   return rule({
@@ -10076,7 +10120,7 @@ function agencyDemo(preliminary=false){
     :[{ids:'90005,90006',ratio:'100'},{ids:'90007,90008',ratio:'10'}];
   if(!preliminary){
     r.rewards=[{...reward(),recipient:'代理',amount:1000,note:'示例奖励'},
-      {...reward(),recipient:agencyRecipients[1],amount:100,note:'示例奖励'}];
+      {...reward(),recipient:'旗下主播',hostMin:1,hostMax:3,amount:100,note:'示例奖励'}];
   }
   r.note=activity.note;
   activity.rules=[r];
@@ -10091,6 +10135,7 @@ function addAgencyExample(preliminary){
 }
 const agencyTime=v=>Date.parse(v+'+05:00');
 function normalizeAgencyRule(r,activity){
+  r.rewards.forEach(normalizeAgencyPrize);
   if(r.finals){
     const {range,groups,includeOtherGifts}=r.finals;
     Object.assign(r,{range,groups,includeOtherGifts});
@@ -10138,7 +10183,7 @@ function agencyFields(r){
       +'<div class="ea-full ea-hint">仅可关联当前活动开始时已截止的活动，规则须为「活动期累计」代理榜。</div>'
       +(stale?'<div class="ea-full ea-unconfigured">原关联已不适用，请重新选择活动和规则。</div>':'')
       +field('达标活动值',input('requiredScore',r.requiredScore,'number','min="0.01" step="0.01" placeholder="请输入前置榜单的达标值"'),true,true,
-      '按前置榜单结算成绩判断，达标代理在当前榜单从 0 开始计分。');
+      '仅按前置榜单的最终活动值判断资格，与名次和是否获奖无关。达标代理从 0 开始计分。');
   }
   return ruleSection('参与与统计',fixed('参与对象','audience')+fixed('统计对象','agencyBasis')
     +fixed('统计口径','direction')+fixed('统计指标','metric')
@@ -10148,7 +10193,7 @@ function agencyFields(r){
     +giftConfig(r,'礼物与活动值')
     +ruleSection('发奖设置',fixed('发奖方式','mode')
       +field('最低获奖活动值',input('awardMinimum',r.awardMinimum,'number','min="0" step="0.01" placeholder="选填"'),false,false,'只影响发奖，不影响计分和排名。')
-      +'<div class="ea-hint ea-full">保存后在「管理奖励」按代理名次配置奖品和接收对象。</div>');
+      +'<div class="ea-hint ea-full">奖励选填。需要发奖时，保存后在「管理奖励」配置代理名次和接收对象。</div>');
 }
 function agencyLinkError(r,a,all=activities){
   if(!needsSource(r))return '';
@@ -10283,7 +10328,7 @@ function ruleDraft(id){
 }
 function ruleForm(id){agencyDraft=otherDraft=null;copyingRule=false;editing=id;draft=id?ruleDraft(id):baseRule();if(draft.template==='D'){if(!id)draft.mode='全发';if(id&&!isRelation(draft)&&!draft.giftScopeVersion){draft.range=draft.giftScope==='送全部礼物'?'全部礼物':'指定礼物';if(draft.range==='指定礼物')draft.groups=[{ids:draft.giftIds||'',ratio:'100'}];draft.includeOtherGifts=false;draft.giftScopeVersion=2}}renderRule()}
 function copyRule(id){draft=ruleDraft(id);draft.id=0;draft.name+='-副本';editing=null;copyingRule=true;prepareAB(draft);renderRule();}
-function copiedRewardPreview(r){const groups=isGrouped(r)?rewardGroups(r).map((g,i)=>({label:['F','G'].includes(r.template)?`档位 ${i+1} · ${g.threshold} ${r.template==='G'?'金币':'活动值'}`:'',rewards:g.rewards})):[{label:'',rewards:r.rewards}];return `<div class="ea-block"><h4>奖励配置</h4>${groups.map(g=>`<div class="ea-rewardrow">${g.label?`<b>${esc(g.label)}</b>`:''}${g.rewards.length?g.rewards.map(p=>`<p>${hasRankRewards(r)?`第 ${esc(p.min)}～${esc(p.max)} 名 · `:''}${esc(p.type)}${['金币','金豆'].includes(p.type)?' × '+esc(p.amount):p.type==='无奖励'?'':' · '+(p.type==='VIP'?'Lv'+esc(p.level):'ID '+esc(p.resource))+' · '+esc(p.days)+' 天'}${r.mode==='随机'?' · 权重 '+esc(p.weight):''}${r.template==='H'?' · '+esc(p.recipient||'接收对象待选择'):' · '+esc(p.gender)}${p.note?' · '+esc(p.note):''}</p>`).join(''):'<p class="ea-hint">未配置奖励</p>'}</div>`).join('')}<p class="ea-hint">保存后可在「管理奖励」调整。</p></div>`;}
+function copiedRewardPreview(r){const groups=isGrouped(r)?rewardGroups(r).map((g,i)=>({label:['F','G'].includes(r.template)?`档位 ${i+1} · ${g.threshold} ${r.template==='G'?'金币':'活动值'}`:'',rewards:g.rewards})):[{label:'',rewards:r.rewards}];return `<div class="ea-block"><h4>奖励配置</h4>${groups.map(g=>`<div class="ea-rewardrow">${g.label?`<b>${esc(g.label)}</b>`:''}${g.rewards.length?g.rewards.map(p=>`<p>${r.template==='H'?agencyPrizePreview(p):r.template==='D'?`第 ${esc(p.min)}～${esc(p.max)} 名 · `:''}${esc(p.type)}${['金币','金豆'].includes(p.type)?' × '+esc(p.amount):p.type==='无奖励'?'':' · '+(p.type==='VIP'?'Lv'+esc(p.level):'ID '+esc(p.resource))+' · '+esc(p.days)+' 天'}${r.mode==='随机'?' · 权重 '+esc(p.weight):''}${r.template==='H'?'':' · '+esc(p.gender)}${p.note?' · '+esc(p.note):''}</p>`).join(''):'<p class="ea-hint">未配置奖励</p>'}</div>`).join('')}<p class="ea-hint">保存后可在「管理奖励」调整。</p></div>`;}
 function giftConfig(r,title){
 const specified=r.range==='指定礼物',counted=r.template==='D'&&!isRelation(r)&&r.metric==='按礼物个数';
 let html=`<div class="ea-block"><h4>${title}</h4><div class="ea-fields">${field('礼物范围',radios('range',r.range,['全部礼物','指定礼物']),true,true)}`;
@@ -10447,8 +10492,8 @@ function renderRule(){
   show('rule',title,`<div class="ea-fields">${heading}${stats}${ruleConditions(r)}${awards}${tiers}${copyingRule?copiedRewardPreview(r):''}${note}</div>`);
 }
 function rewardForm(id){editing=id;draft=Object.assign(baseRule(),clone(activities.find(a=>a.id===current).rules.find(r=>r.id===id)));if(draft.template==='D')draft.mode='全发';prepareAB(draft);activeRewardGroup=0;renderRewards()}
-function prizeRows(r,list,tier=-1){return list.map((p,i)=>{const pre=`data-prize="${i}" ${tier>=0?`data-tier="${tier}"`:""}`;const inp=(k,v,t='text',extra='')=>`<input aria-label="${tier>=0?`第${tier+1}${r.template==='A'?'组':'档'} `:''}第${i+1}行${k}" ${pre} data-key="${k}" type="${t}" value="${esc(v)}" ${extra}>`;const sel=(k,v,opts)=>`<select aria-label="${tier>=0?`第${tier+1}${r.template==='A'?'组':'档'} `:''}第${i+1}行${k}" ${pre} data-key="${k}">${!opts.includes(v)?`<option selected value="${esc(v)}">${esc(v)}（当前模式不适用，请调整）</option>`:''}${opts.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select>`;return `<div class="ea-rewardrow"><div class="ea-fields">${hasRankRewards(r)?field(r.template==='H'?'代理起始名次':'Min名次',inp('min',p.min,'number','min="1" step="1"'),false,true)+field(r.template==='H'?'代理结束名次':'Max名次',inp('max',p.max,'number','min="1" step="1"'),false,true):''}${r.template==='H'?field('奖励接收对象',sel('recipient',p.recipient||'请选择',['请选择',...agencyRecipients]),false,true):''}${field('奖励类型',sel('type',p.type,[...prizeTypes,...(r.template==='F'?roomPrizeTypes:[])].filter(t=>r.mode==='随机'||t!=='无奖励')),false,true)}${['金币','金豆'].includes(p.type)?field(p.type+'数量',inp('amount',p.amount,'number','min="1" step="1"'),false,true):''}${!['金币','金豆','无奖励','VIP'].includes(p.type)?field('奖励ID',inp('resource',p.resource,'text','placeholder="输入资源ID"'),false,true):''}${p.type==='VIP'?field('VIP等级',inp('level',p.level||1,'number','min="1" step="1"'),false,true):''}${r.mode==='随机'?field('权重',inp('weight',p.weight,'number','min="1" step="1"'),false,true):''}${!['金币','金豆','无奖励'].includes(p.type)?field('奖励时长(天)',inp('days',p.days,'number','min="1" step="1"'),false,true):''}${r.template==='H'?'':field('适用性别',sel('gender',p.gender,['不限','男','女']))}${field('奖励说明',inp('note',p.note))}<div class="ea-inline">${tier>=0?`<button type="button" class="ea-link danger" data-ea="remove-tier-prize" data-id="${tier}" data-index="${i}">删除此行</button>`:btn('删除此行','remove-prize',i,'danger')}</div></div></div>`}).join('')}
-function renderRewards(){const r=draft,groups=isGrouped(r)?rewardGroups(r):null;let html=`<div class="ea-notice">发奖方式：<b>${r.mode}</b>　${r.mode==='随机'?'根据权重抽取 1 个物品':'获得所有配置奖励'}</div>`;if(r.template==='H')html=`<div class="ea-notice">按名次发放匹配区间内的全部奖励${r.awardMinimum?'，最低获奖活动值 '+esc(r.awardMinimum):''}。结榜时，主播须仍在该代理旗下，且在该代理名下的本期贡献值大于 0，方可参与排名。次日按结榜时锁定的名单发奖，后续转签或退出不影响本期奖励。</div>`;if(isRelation(r))html+=`<div class="ea-notice">双人奖励：每项按适用性别分别匹配双方；不限则双方各发一份，男／女仅发给符合性别的用户。关系解除后不发奖。</div>`;if(['A','B'].includes(r.template)&&groups?.length===1){html+=prizeRows(r,groups[0].rewards,0)+`<button type="button" class="btn" data-ea="add-group-prize" data-id="0">添加一行奖励</button>`}else if(groups){activeRewardGroup=Math.max(0,Math.min(activeRewardGroup,groups.length-1));const missing=groups.filter(g=>!g.rewards.length).length;const label=(g,i)=>r.template==='A'?`礼物组 ${i+1} · 礼物 ${g.id}`:`档位 ${i+1} · ${g.threshold} ${['B','G'].includes(r.template)?'金币':'活动值'}`;html+=`<div class="ea-reward-overview">共 ${groups.length} 个${r.template==='A'?'礼物组':'档位'} · 已配置 ${groups.length-missing} 个 · <span class="${missing?'ea-unconfigured':''}">未配置 ${missing} 个</span></div><div class="ea-reward-tabs" role="tablist" aria-label="奖励分组">${groups.map((g,i)=>`<button type="button" role="tab" id="reward-tab-${i}" aria-controls="reward-panel" aria-selected="${i===activeRewardGroup}" tabindex="${i===activeRewardGroup?0:-1}" data-ea="reward-tab" data-id="${i}" title="${esc(label(g,i))}"><b>${esc(label(g,i))}</b><small class="${g.rewards.length?'':'ea-unconfigured'}">${g.rewards.length?'已配置 '+g.rewards.length+' 项':'未配置'}</small></button>`).join('')}</div>`;if(r.template==='F')html+=`<p class="ea-hint">每档配置完整奖励；${r.tierMode==='仅最高档'?'结算时只发最高达成档。':r.dailyLoop?'各档每轮发一次，单日循环。':'各档达成后每周期各发一次。'}未创建过房间时不发房间装扮，其他奖励正常发放。</p>`;if(r.template==='G')html+=`<p class="ea-hint">${rechargeRewardHint(r)}</p>`;const i=activeRewardGroup,g=groups[i];html+=`<section id="reward-panel" role="tabpanel" aria-labelledby="reward-tab-${i}" data-reward-section="${i}"><div class="ea-reward-grouphead"><b>${esc(label(g,i))}${r.template==='A'?` · 每 ${esc(g.quantity)} 个触发`:''}</b><span class="${g.rewards.length?'ea-tag':'ea-unconfigured'}">${g.rewards.length?'已配置 '+g.rewards.length+' 项':'未配置'}</span></div>${prizeRows(r,g.rewards,i)}${!g.rewards.length?'<p class="ea-hint">尚未添加奖励。</p>':''}<button type="button" class="btn" data-ea="add-group-prize" data-id="${i}">添加一行奖励</button></section>`}else{html+=prizeRows(r,r.rewards);html+=`<button type="button" class="btn" data-ea="add-prize">添加一行奖励</button><span class="ea-hint">　当前共 ${r.rewards.length} 行</span>`}show('rewards','管理奖励',html,true);const strip=dialog.querySelector('[role=tablist]'),selected=dialog.querySelector('[role=tab][aria-selected=true]');if(strip&&selected){const outer=strip.getBoundingClientRect(),inner=selected.getBoundingClientRect();if(inner.left<outer.left)strip.scrollLeft+=inner.left-outer.left;else if(inner.right>outer.right)strip.scrollLeft+=inner.right-outer.right}}
+function prizeRows(r,list,tier=-1){return list.map((p,i)=>{const pre=`data-prize="${i}" ${tier>=0?`data-tier="${tier}"`:""}`;const inp=(k,v,t='text',extra='')=>`<input aria-label="${tier>=0?`第${tier+1}${r.template==='A'?'组':'档'} `:''}第${i+1}行${k}" ${pre} data-key="${k}" type="${t}" value="${esc(v)}" ${extra}>`;const sel=(k,v,opts)=>`<select aria-label="${tier>=0?`第${tier+1}${r.template==='A'?'组':'档'} `:''}第${i+1}行${k}" ${pre} data-key="${k}">${!opts.includes(v)?`<option selected value="${esc(v)}">${esc(v)}（当前模式不适用，请调整）</option>`:''}${opts.map(o=>`<option ${v===o?'selected':''}>${o}</option>`).join('')}</select>`;return `<div class="ea-rewardrow"><div class="ea-fields">${hasRankRewards(r)?field(r.template==='H'?'代理起始名次':'Min名次',inp('min',p.min,'number','min="1" step="1"'),false,true)+field(r.template==='H'?'代理结束名次':'Max名次',inp('max',p.max,'number','min="1" step="1"'),false,true):''}${r.template==='H'?agencyPrizeFields(p,inp,sel):''}${field('奖励类型',sel('type',p.type,[...prizeTypes,...(r.template==='F'?roomPrizeTypes:[])].filter(t=>r.mode==='随机'||t!=='无奖励')),false,true)}${['金币','金豆'].includes(p.type)?field(p.type+'数量',inp('amount',p.amount,'number','min="1" step="1"'),false,true):''}${!['金币','金豆','无奖励','VIP'].includes(p.type)?field('奖励ID',inp('resource',p.resource,'text','placeholder="输入资源ID"'),false,true):''}${p.type==='VIP'?field('VIP等级',inp('level',p.level||1,'number','min="1" step="1"'),false,true):''}${r.mode==='随机'?field('权重',inp('weight',p.weight,'number','min="1" step="1"'),false,true):''}${!['金币','金豆','无奖励'].includes(p.type)?field('奖励时长(天)',inp('days',p.days,'number','min="1" step="1"'),false,true):''}${r.template==='H'?'':field('适用性别',sel('gender',p.gender,['不限','男','女']))}${field('奖励说明',inp('note',p.note))}<div class="ea-inline">${tier>=0?`<button type="button" class="ea-link danger" data-ea="remove-tier-prize" data-id="${tier}" data-index="${i}">删除此行</button>`:btn('删除此行','remove-prize',i,'danger')}</div></div></div>`}).join('')}
+function renderRewards(){const r=draft,groups=isGrouped(r)?rewardGroups(r):null;let html=`<div class="ea-notice">发奖方式：<b>${r.mode}</b>　${r.mode==='随机'?'根据权重抽取 1 个物品':'获得所有配置奖励'}</div>`;if(r.template==='H')html=!r.rewards.length?'<div class="ea-notice">奖励可留空。未配置奖励时，仅统计活动值和排名，结算成绩仍可用于后续榜单的资格判断。</div>':`<div class="ea-notice">按名次发放匹配区间内的全部奖励${r.awardMinimum?'，最低获奖活动值 '+esc(r.awardMinimum):''}。结榜时，主播须仍在该代理旗下，且在该代理名下的本期贡献值大于 0，方可参与排名。次日按结榜时锁定的名单发奖，后续转签或退出不影响本期奖励。</div>`;if(isRelation(r))html+=`<div class="ea-notice">双人奖励：每项按适用性别分别匹配双方；不限则双方各发一份，男／女仅发给符合性别的用户。关系解除后不发奖。</div>`;if(['A','B'].includes(r.template)&&groups?.length===1){html+=prizeRows(r,groups[0].rewards,0)+`<button type="button" class="btn" data-ea="add-group-prize" data-id="0">添加一行奖励</button>`}else if(groups){activeRewardGroup=Math.max(0,Math.min(activeRewardGroup,groups.length-1));const missing=groups.filter(g=>!g.rewards.length).length;const label=(g,i)=>r.template==='A'?`礼物组 ${i+1} · 礼物 ${g.id}`:`档位 ${i+1} · ${g.threshold} ${['B','G'].includes(r.template)?'金币':'活动值'}`;html+=`<div class="ea-reward-overview">共 ${groups.length} 个${r.template==='A'?'礼物组':'档位'} · 已配置 ${groups.length-missing} 个 · <span class="${missing?'ea-unconfigured':''}">未配置 ${missing} 个</span></div><div class="ea-reward-tabs" role="tablist" aria-label="奖励分组">${groups.map((g,i)=>`<button type="button" role="tab" id="reward-tab-${i}" aria-controls="reward-panel" aria-selected="${i===activeRewardGroup}" tabindex="${i===activeRewardGroup?0:-1}" data-ea="reward-tab" data-id="${i}" title="${esc(label(g,i))}"><b>${esc(label(g,i))}</b><small class="${g.rewards.length?'':'ea-unconfigured'}">${g.rewards.length?'已配置 '+g.rewards.length+' 项':'未配置'}</small></button>`).join('')}</div>`;if(r.template==='F')html+=`<p class="ea-hint">每档配置完整奖励；${r.tierMode==='仅最高档'?'结算时只发最高达成档。':r.dailyLoop?'各档每轮发一次，单日循环。':'各档达成后每周期各发一次。'}未创建过房间时不发房间装扮，其他奖励正常发放。</p>`;if(r.template==='G')html+=`<p class="ea-hint">${rechargeRewardHint(r)}</p>`;const i=activeRewardGroup,g=groups[i];html+=`<section id="reward-panel" role="tabpanel" aria-labelledby="reward-tab-${i}" data-reward-section="${i}"><div class="ea-reward-grouphead"><b>${esc(label(g,i))}${r.template==='A'?` · 每 ${esc(g.quantity)} 个触发`:''}</b><span class="${g.rewards.length?'ea-tag':'ea-unconfigured'}">${g.rewards.length?'已配置 '+g.rewards.length+' 项':'未配置'}</span></div>${prizeRows(r,g.rewards,i)}${!g.rewards.length?'<p class="ea-hint">尚未添加奖励。</p>':''}<button type="button" class="btn" data-ea="add-group-prize" data-id="${i}">添加一行奖励</button></section>`}else{html+=prizeRows(r,r.rewards);html+=`<button type="button" class="btn" data-ea="add-prize">添加一行奖励</button><span class="ea-hint">　当前共 ${r.rewards.length} 行</span>`}show('rewards','管理奖励',html,true);const strip=dialog.querySelector('[role=tablist]'),selected=dialog.querySelector('[role=tab][aria-selected=true]');if(strip&&selected){const outer=strip.getBoundingClientRect(),inner=selected.getBoundingClientRect();if(inner.left<outer.left)strip.scrollLeft+=inner.left-outer.left;else if(inner.right>outer.right)strip.scrollLeft+=inner.right-outer.right}}
 function collect(){
   if(!draft)return;
   dialog.querySelectorAll('[data-ab]').forEach(el=>rewardGroups(draft)[+el.dataset.ab][el.dataset.key]=el.value);
@@ -10511,14 +10556,22 @@ if(r.template==='E'&&!eCombinations.includes(eCombo(r)))return '请选择有效�
 if(r.template==='E'&&r.gameTask){if(!r.coins&&!r.beans)return '请至少选择一种消费币种';for(const k of ['coin','bean'])if(r[k==='coin'?'coins':'beans']){if(!positive(r[k+'X'])||!positive(r[k+'Y']))return '请填写大于 0、最多 2 位小数的游戏折算比例';if((units(r[k+'Y'])*100n)%units(r[k+'X'])!==0n)return '游戏折算结果不能超过 2 位小数，请调整兑换比例'}}if(r.template==='E'&&!positive(r.exchange))return '每次所需活动值须大于 0，最多支持 2 位小数';
 if(r.template==='F'){if(!r.tiers.length)return '请至少添加一个奖励档位';const seen=new Set();for(const t of r.tiers){if(!positive(t.threshold))return '档位门槛须大于 0，最多保留 2 位小数';const key=units(t.threshold).toString();if(seen.has(key))return '活动值门槛不可重复';seen.add(key);if(t.rewards.length){const err=prizeError({...r,mode:'全发',rewards:t.rewards});if(err)return err}}}
 }else{if(!int(r.limit,0))return '获奖上限须为非负整数';if(['A','C'].includes(r.template)&&!int(r.quantity))return '数量须为正整数';if(r.template==='B'&&!int(r.threshold))return '消费金币档位须为正整数';if(['A','C'].includes(r.template)||(r.template==='B'&&r.spendScope==='送指定礼物消费（含背包）'))return giftError(r.giftIds)}return ''}
-function prizeError(r){if(r.mode==='全发'&&r.rewards.some(p=>p.type==='无奖励'))return '全发模式不能包含无奖励，请先删除空奖项';if(!r.rewards.length)return r.template==='H'?'':'请至少添加一行奖励';for(const p of r.rewards){if(r.template==='H'&&!agencyRecipients.includes(p.recipient))return '请选择奖励接收对象';if(isRelation(r)&&p.type==='无奖励')return '亲密关系榜不支持无奖励';if(r.mode==='随机'&&!int(p.weight))return '权重须为正整数';if(hasRankRewards(r)&&(!int(p.min)||!int(p.max)||+p.min>+p.max))return '请填写正确的名次范围，Min 不可大于 Max';if(['金币','金豆'].includes(p.type)&&!int(p.amount))return '奖励数量须为正整数';if(p.type==='VIP'&&!int(p.level))return 'VIP等级须为正整数';if(!['金币','金豆','无奖励','VIP'].includes(p.type)&&!int(p.resource))return '请填写有效的奖励 ID';if(!['金币','金豆','无奖励'].includes(p.type)&&!int(p.days))return '奖励时长须为正整数'}return ''}
+function prizeError(r){if(r.mode==='全发'&&r.rewards.some(p=>p.type==='无奖励'))return '全发模式不能包含无奖励，请先删除空奖项';if(!r.rewards.length)return r.template==='H'?'':'请至少添加一行奖励';
+if(r.template==='H'){
+  for(const [i,p] of r.rewards.entries()){
+    const error=agencyPrizeError(p);
+    if(error)return '第 '+(i+1)+' 行奖励 · '+error;
+  }
+}
+for(const p of r.rewards){if(isRelation(r)&&p.type==='无奖励')return '亲密关系榜不支持无奖励';if(r.mode==='随机'&&!int(p.weight))return '权重须为正整数';if(r.template==='D'&&(!int(p.min)||!int(p.max)||+p.min>+p.max))return '请填写正确的名次范围，Min 不可大于 Max';if(['金币','金豆'].includes(p.type)&&!int(p.amount))return '奖励数量须为正整数';if(p.type==='VIP'&&!int(p.level))return 'VIP等级须为正整数';if(!['金币','金豆','无奖励','VIP'].includes(p.type)&&!int(p.resource))return '请填写有效的奖励 ID';if(!['金币','金豆','无奖励'].includes(p.type)&&!int(p.days))return '奖励时长须为正整数'}return ''}
 function submit(){collect();if(modalKind==='rule'&&draft.template==='D'&&!isRelation(draft)&&draft.metric==='按礼物个数'){draft.includeOtherGifts=false;draft.countGiftIds??=draft.groups.map(g=>g.ids).join(',');}if(modalKind==='rule'&&draft.template==='B'&&draft.spendTiers?.length===1)draft.threshold=draft.spendTiers[0].threshold;if(modalKind==='rule'&&draft.template==='A'&&draft.giftTasks?.length===1){draft.giftIds=draft.giftTasks[0].id;draft.quantity=draft.giftTasks[0].quantity;}if(modalKind==='rule'&&!canDailyLoop(draft))draft.dailyLoop=false;if(modalKind==='rule'){prepareE(draft);if(draft.template==='G')draft.audience='全部用户';}if(modalKind==='rule'&&isPairTask(draft)){draft.direction='收送双向';draft.audience='全部用户';}if(draft?.template==='D'&&!isRelation(draft)&&modalKind==='rule')draft.giftScopeVersion=2;let error='';if(modalKind==='activity'){if(!draft.name.trim())error='请填写活动名称';else if(!draft.note.trim())error='请填写活动说明';else if(!draft.start||!draft.end||draft.start>=draft.end)error='结束时间须晚于开始时间';
 else if(editing)error=agencyScheduleError(draft);
-}else if(modalKind==='rule'){error=ruleError(draft);if(!error&&copyingRule&&!isGrouped(draft)&&draft.rewards.length&&draft.template!=='H')error=prizeError(draft);}else if(modalKind==='rewards'){if(isGrouped(draft)){for(const [i,g] of rewardGroups(draft).entries()){const er=prizeError({...draft,rewards:g.rewards});if(er){error=`${draft.template==='A'?'礼物组':'档位'} ${i+1}：${er}`;activeRewardGroup=i;renderRewards();dialog.querySelector(`[data-reward-section="${i}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});break}}}else error=prizeError(draft)}if(error){dialog.querySelector('.ea-error').textContent=error;toast(error);return}
+}else if(modalKind==='rule'){error=ruleError(draft);if(!error&&copyingRule&&!isGrouped(draft)&&draft.rewards.length)error=prizeError(draft);}else if(modalKind==='rewards'){if(isGrouped(draft)){for(const [i,g] of rewardGroups(draft).entries()){const er=prizeError({...draft,rewards:g.rewards});if(er){error=`${draft.template==='A'?'礼物组':'档位'} ${i+1}：${er}`;activeRewardGroup=i;renderRewards();dialog.querySelector(`[data-reward-section="${i}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});break}}}else error=prizeError(draft)}if(error){dialog.querySelector('.ea-error').textContent=error;toast(error);return}
 if(modalKind==='delete'&&activities.some(a=>a.rules.some(r=>referencesRule(r,current,editing)))){
   dialog.querySelector('.ea-error').textContent='该榜单已被其他代理榜关联，请先解除关联';return;
 }
 if(modalKind==='rule'&&draft.template==='H'&&!needsSource(draft)){draft.sourceActivityId='';draft.sourceId='';draft.requiredScore='';}
+if(modalKind==='rewards'&&draft.template==='H')draft.rewards.forEach(normalizeAgencyPrize);
 if(modalKind==='rule'&&draft.template==='G')normalizeRechargeRule(draft);
 const before=clone(activities);if(modalKind==='activity'){if(editing)activities[activities.findIndex(a=>a.id===editing)]=draft;else{draft.id=Math.max(0,...activities.map(a=>a.id))+1;activities.unshift(draft);page=1}}else if(modalKind==='rule'){const a=activities.find(a=>a.id===current);if(editing)a.rules[a.rules.findIndex(r=>r.id===editing)]=draft;else{draft.id=Math.max(141,...activities.flatMap(a=>a.rules.map(r=>r.id)))+1;a.rules.push(draft);page=Math.ceil(a.rules.length/size)}}else if(modalKind==='rewards'){const a=activities.find(a=>a.id===current);if(isGrouped(draft)){const key=rewardGroupKeys[draft.template];a.rules[a.rules.findIndex(r=>r.id===editing)][key]=draft[key]}else a.rules[a.rules.findIndex(r=>r.id===editing)].rewards=draft.rewards}else if(modalKind==='delete'){const a=activities.find(a=>a.id===current);a.rules=a.rules.filter(r=>r.id!==editing)}
 if(!save()){activities=before;return}close();render();toast('已保存至本地 Demo')}
@@ -10539,6 +10592,10 @@ if(e.target.name==='template'&&(draft.template==='H'||oldTemplate==='H')){
   oldTemplate=draft.template;
   Object.assign(draft,{name,note,template});
   if(template==='H'||oldTemplate===template){renderRule();return}
+}
+if(modalKind==='rewards'&&draft.template==='H'&&e.target.dataset.key==='recipient'){
+  renderRewards();
+  return;
 }
 if(e.target.name==='sourceActivityId'){draft.sourceId='';renderRule();return}
 if(e.target.name==='qualification'){renderRule();return}
