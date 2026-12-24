@@ -49,3 +49,21 @@
   .bca .pageHead { flex-direction:column; gap:10px; }
   .bca-dialog header,.bca-dialog footer,.bca-dialog .bca-body { padding-inline:12px; }
 }
+.bca .table .bca-actions { flex-wrap:nowrap; gap:12px; }
+.bca-dialog .bca-bind { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px;padding:0 0 10px;overflow-wrap:anywhere }
+.bca-dialog .bca-bind .bca-link { padding:3px 0;white-space:nowrap }
+.bca-dialog .bca-identity {font-size:13px;margin:0 0 16px;color:var(--muted)}
+#bca-gifts .bca-note {line-height:1.65;margin-top:12px}
+.bca-dialog .bca-materials figure:not(.bca-wide) img {height:clamp(124px,18vh,178px)}
+.bca-dialog figcaption {align-items:center;flex-wrap:wrap}
+.bca-dialog figcaption button {padding:4px 8px 4px 0}
+.bca-dialog figure {min-width:0}
+.bca-dialog .bca-body {scrollbar-width:none}
+.bca-dialog.bca-confirmation:has(#bca-gifts) {height:fit-content;inset:0;margin:auto}
+#bca-gifts .bca-error:empty {display:none}
+.bca-dialog .bca-bind>span {display:flex;gap:8px 18px;flex-wrap:wrap}
+.bca .bca-files {display:flex;align-items:center;gap:10px}
+.bca .bca-files a {display:grid;justify-items:center;gap:3px;color:var(--blue);font-size:12px;text-decoration:none}
+.bca .bca-files a:hover {text-decoration:underline}
+.bca .bca-files img {width:44px;height:44px;border-radius:5px;background:var(--panel3);object-fit:contain}
+.bca .table td:has(.bca-files){padding-block:7px}
