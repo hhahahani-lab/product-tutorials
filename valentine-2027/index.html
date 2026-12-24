@@ -553,8 +553,9 @@ const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"
 const pos=i=>i%4*100/3+'% '+Math.floor(i/4)*100/3+'%'
 const art=(i,size=20)=>'<i class="j" aria-hidden="true" style="--pos:'+pos(i)+';--size:'+size+'px"></i>'
 const fmt=n=>n.toLocaleString('en-US')
-const num=n=>n>9999999?(Math.floor(n/100)/10).toFixed(1)+'k':fmt(n)
-const pts=(n,extra='')=>'<span class="pts'+extra+'" aria-label="'+fmt(n)+' Love Points">'+art(13,17)+num(n)+'</span>'
+const pointText=n=>fmt(Math.floor(n))
+const num=n=>n>=10000000?Math.floor(n/1000)+'k':pointText(n)
+const pts=(n,extra='')=>'<span class="pts'+extra+'" aria-label="'+pointText(n)+' Love Points">'+art(13,17)+num(n)+'</span>'
 const price=n=>'<span class="price" aria-label="'+fmt(n)+' coins">'+art(14,15)+fmt(n)+'</span>'
 const face=(i,live=false)=>'<span class="face" style="--pos:'+pos(i)+'"><i></i>'+(live?'<button class="live" data-do="room" data-i="'+i+'" aria-label="Visit '+names[i]+'’s room">'+svg('wave')+'</button>':'')+'</span>'
 const names=['Mia','Luca','Ava','Leo','Lily','Oliver','Zoe','Ryan','Emma','Jay','Sara','Noah','Anya','Ben','Isla','Alex']
@@ -693,7 +694,7 @@ function album(){
  const pic='<div class="stage" id="stage"><button class="turn" aria-label="Previous photo" data-do="prev" '+(level?'':'disabled')+'>'+arrow(false)+'</button><div class="frame">'+scenePhoto(level,done)+action+'</div><div class="plaque"><span>'+(level+1)+' · '+titles[level]+'</span></div><button class="turn next" aria-label="Next photo" data-do="next" '+(level===4?'disabled':'')+'>'+arrow(true)+'</button></div>'
  return hint('Exchange gifts with your CP or bestie to unlock five photos each day.','Records',svg('records'))+
  '<div class="partner">'+pairFaces(p)+'<div class="labels"><b>'+names[p.a]+' &amp; '+names[p.b]+'</b><span>'+p.kind+'</span></div><button data-do="switch" aria-label="Switch partner" class="switch">'+svg('swap')+' Switch</button></div><section class="box">'+pic+
- '<div class="prog"><div class="pts">'+art(13,20)+fmt(p.today)+' / '+fmt(goals[level])+'</div><div class="bar"><div style="width:'+Math.min(100,p.today*100/goals[level])+'%"></div></div></div><h2 class="heading">Rewards</h2>'+prizes(items(level,p))+
+ '<div class="prog"><div class="pts">'+art(13,20)+pointText(p.today)+' / '+fmt(goals[level])+'</div><div class="bar"><div style="width:'+Math.min(100,p.today*100/goals[level])+'%"></div></div></div><h2 class="heading">Rewards</h2>'+prizes(items(level,p))+
  '</section>'
 }
 const inRoom=i=>[1,2,6,9,14].includes(i)
@@ -914,7 +915,7 @@ function closePop(){
  restore.focus({preventScroll:true})
 }
 function rules(){
- const basic='<h3>Rose Destiny</h3><p>Feb 12–15, 2027 (UTC+5). Join with an existing CP or bestie. There is no sign-up. Each relationship has its own score.</p><h3>'+art(13,19)+' Love Points</h3><p>Gifts exchanged with your CP or bestie count once toward your shared score, based on their coin value.</p><p>'+giftTypes.map(rateLabel).join('<br>')+'</p>'
+ const basic='<h3>Rose Destiny</h3><p>Feb 12–15, 2027 (UTC+5). Join with an existing CP or bestie. There is no sign-up. Each relationship has its own score.</p><h3>'+art(13,19)+' Love Points</h3><p>Gifts exchanged with your CP or bestie count once toward your shared score, based on their coin value. Only whole points are shown. Fractions still count toward rewards and rankings.</p><p>'+giftTypes.map(rateLabel).join('<br>')+'</p>'
  const journey='<h3>Love Journey</h3><p>Unlock the five photos at '+goals.map(n=>fmt(n)).join(' / ')+' Love Points in a day. At 00:00 (UTC+5) each day, your album points reset to zero and all five photos lock again. You keep your rewards and can earn each photo’s rewards once per day. Each new photo gives you both the previous photo’s rewards again, plus a new reward. Unlock several photos at once to receive every set. Durations add up. For example, after the first two photos, you each get 2 days of the avatar frame and 1 day of the badge. Photo 5 also gives your pair a shared keepsake. Its card and link expire together. Swipe to see the other photos. Tap Our Photo on an unlocked scene to see your avatars and names together.</p>'
  pop('rule','Rule',basic+(tab==='album'?journey:'')+'<h3>Best CP</h3><p>Daily ranks pairs by Love Points earned each day and resets at 00:00 (UTC+5). Overall counts Love Points across all four days. Points still count on both boards after you unlock all five photos.</p><p>Each board shows the top 50 pairs. Ties go to the pair that reached the score first. Your highest-ranked pair on the selected board is pinned below the list.</p><p>The top 3 pairs on each board receive their rewards the next day. Each partner gets a personal set. Each pair shares one keepsake with a card and link.</p><p>The Overall No. 1 pair also appears together on the app’s splash ad and banner.</p><h3>Relationship changes</h3><p>Ending a relationship clears its progress and removes its ranking and pending rewards. Rewards already delivered are kept. A new relationship starts from zero.</p>')
 }
@@ -943,7 +944,7 @@ function sampleReceipt(name='Sports Car'){
    }
  })
  render()
- showToast('+'+fmt(p.today-before)+' Love Points')
+ showToast('+'+fmt(Math.floor(p.today)-Math.floor(before))+' Love Points')
 }
 function focusGame(){let s=$('scroll');s.scrollTop+= $('focusArea').getBoundingClientRect().top-s.getBoundingClientRect().top-53}
 function previewPhoto(){
