@@ -266,7 +266,7 @@
 .naturalWeekInput b{font-size:11px;font-weight:800;color:#f3d171}.naturalWeekInput i{font-style:normal;font-size:16px;color:#c8b8ce}.naturalWeekInput:active{filter:brightness(1.06)}
 .naturalWeekOverlay{display:none;position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.65);align-items:flex-end;justify-content:center}.naturalWeekOverlay.show{display:flex}
 .naturalWeekPanel{width:min(430px,100%);background:linear-gradient(180deg,#26142f,#160b1e);border-radius:20px 20px 0 0;border-top:1px solid #6d467f;padding:10px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -18px 45px rgba(0,0,0,.45)}
-.naturalWeekHandle{width:38px;height:4px;border-radius:99px;background:#725f79;margin:2px auto 10px}.naturalWeekTitleRow{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;margin-bottom:10px}.naturalWeekTitleRow b{text-align:center;font-size:15px}.naturalWeekTitleRow button{width:36px;height:36px;border:0;background:transparent;color:#d9c9df;font-size:22px}.naturalWeekTitleRow button:last-child{grid-column:3}
+.naturalWeekHandle{width:38px;height:4px;border-radius:99px;background:#725f79;margin:2px auto 10px}.naturalWeekTitleRow{display:grid;grid-template-columns:40px 1fr 40px;align-items:center;margin-bottom:10px}.naturalWeekTitleRow b{text-align:center;font-size:15px}.naturalWeekTitleRow button{width:36px;height:36px;border:0;background:transparent;color:#d9c9df;font-size:22px}.naturalWeekTitleRow button:last-child{grid-column:3}
 .naturalWeekNav{display:grid;grid-template-columns:36px 36px 1fr 36px 36px;gap:3px;align-items:center;margin-bottom:10px}.naturalWeekNav button{height:34px;border:0;border-radius:8px;background:#34223c;color:#d8cddd;font-size:16px}.naturalWeekNav b{text-align:center;color:#f2e8f5;font-size:13px}
 .naturalWeekDays,.naturalWeekGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.naturalWeekDays{margin-bottom:4px;color:#817487;font-size:8px;font-weight:800}.naturalWeekDays span{padding:5px 0}
 .naturalWeekDay{height:38px;border:0;border-radius:8px;background:transparent;color:#e6dbe9;font-size:11px;position:relative}.naturalWeekDay.outside{color:#655b69}.naturalWeekDay.inWeek{background:#6d3f89;color:#fff;border-radius:3px}.naturalWeekDay.weekStart{border-radius:9px 3px 3px 9px}.naturalWeekDay.weekEnd{border-radius:3px 9px 9px 3px}.naturalWeekDay.today{box-shadow:inset 0 0 0 1px #d8b65e}.naturalWeekDay:active{filter:brightness(1.12)}
@@ -1381,7 +1381,7 @@ window.salaryDemo = (() => {
 <body class="salaryTheme" data-salary-bill-version="2026-11-04">
 <div id="root" class="app" style="visibility:hidden"></div>
 <div id="modal" class="modalBack" onclick="if(event.target===this)closeModal()"><div class="modal" id="modalBody"></div></div>
-<div id="paymentMethodSheet" class="paySheet" onclick="if(event.target===this)hidePaymentMethodSheet()"><div class="paySheetPanel"><div class="paySheetTop"><button class="paySheetClose" onclick="hidePaymentMethodSheet()">×</button><div class="paySheetTitle">Payment Method</div><span></span></div><div id="paymentMethodList"></div></div></div>
+<div id="paymentMethodSheet" class="paySheet" onclick="if(event.target===this)hidePaymentMethodSheet()"><div class="paySheetPanel"><div class="paySheetTop"><button class="paySheetClose centerDismiss" aria-label="Close payment methods" onclick="hidePaymentMethodSheet()"></button><div class="paySheetTitle">Payment Method</div><span></span></div><div id="paymentMethodList"></div></div></div>
 <div id="paymentInfoOverlay" class="payOverlay" onclick="if(event.target===this)hidePaymentInfo()"><div class="payCard"><div class="payCardTitle" id="paymentInfoTitle">Payment Method</div><div class="payRow"><div class="payLabel">Method:</div><div class="payValue" id="payMethodValue"></div></div><div id="paymentDynamicFields"></div><div class="payActions"><button class="payCancel" onclick="hidePaymentInfo()">Cancel</button><button class="paySave" onclick="savePaymentInfo()">Save</button></div></div></div>
 
 <div id="waOverlay" class="waOverlay" onclick="if(event.target===this)closeWA()">
@@ -1501,7 +1501,7 @@ function memberStatusClass(a){return a.status?'ok':'no'}
 function invitationCodeField(a){return `<div class="kv invitationCodeKv"><span>Host Invitation Code</span><div class="codeValue"><b>${a.code}</b><button class="copyMiniBtn" onclick="event.stopPropagation();copy('${a.code}')" aria-label="Copy invitation code">⧉</button></div></div>`}
 function toggleAgencyBusinessStatus(id){const a=directAgencies.find(x=>x.id===id);if(!a)return;a.status=a.status?0:1;closeModal();render();toast(a.status?'Business qualification unbanned':'Business qualification banned')}
 function openAgencyActions(id){const a=directAgencies.find(x=>x.id===id);if(!a)return;showModal(`<div class="memberActionSheet"><div class="memberActionTitle"><span>Member Management</span><b>${a.name}</b><small>Changes apply to the current business relationship only.</small></div><button class="sheetAction ${a.status?'warning':'success'}" onclick="toggleAgencyBusinessStatus(${a.id})"><b>${a.status?'Ban':'Unban'}</b><span>${a.status?'Ban business qualification; account and organization relationship remain.':'Remove the ban and restore the member’s business qualification.'}</span></button></div>`)}
-function showModal(html){document.getElementById('modalBody').innerHTML=`<button class="modalClose" onclick="closeModal()">×</button>${html}`;document.getElementById('modal').classList.add('show')}
+function showModal(html){document.getElementById('modalBody').innerHTML=`<button class="modalClose centerDismiss" aria-label="Close" onclick="closeModal()"></button>${html}`;document.getElementById('modal').classList.add('show')}
 function closeModal(){document.getElementById('modal').classList.remove('show')}
 const whatsappByOwner=new Map();
 function openWA(){
@@ -1775,19 +1775,26 @@ function switchReviewInfo(field, value) {
   active?.focus({preventScroll:true});
   if (field === 'item') active?.scrollIntoView({block:'nearest', inline:'nearest'});
 }
-function roomArtwork(cover){
- const lights=Array.from({length:28},(_,i)=>`<circle cx="${i*79%400}" cy="${i*i*17%380}" r="${i%3+1}" fill="#fff" opacity=".55"/>`).join('');
+function roomArtwork(cover,variant){
+ const lights=Array.from({length:cover?28:55},(_,i)=>`<circle cx="${i*79%(cover?400:360)}" cy="${i*i*17%(cover?380:610)}" r="${i%3+1}" fill="#fff" opacity=".55"/>`).join('');
  const scene=cover?`<path d="M-30 0 70 0 260 400 200 400Z M360 0 410 0 195 400 175 400Z" fill="#ffd4ff" opacity=".12"/>
  <g transform="rotate(32 200 200)" stroke="#ffe5ff" stroke-width="11" fill="#6527ae">
  <rect x="146" y="56" width="108" height="174" rx="54"/><path d="M119 161v18a81 81 0 0 0 162 0v-18M200 260v82M152 342h96M146 120h38m-38 32h38m-38 32h38m70-64h-38m38 32h-38m38 32h-38" stroke-linecap="round" fill="none"/></g>
  <path d="M40 180v40m24-65v90m24-64v38m218-41v44m24-61v78m24-54v30" stroke="#5ff9ff" stroke-width="10" stroke-linecap="round"/>`:
  `<circle cx="291" cy="100" r="55" fill="#ffedcf"/><path d="M0 263 130 128 280 266 400 193V400H0" fill="#504290"/><path d="M0 254 96 208 242 305 400 188V400H0" fill="#352e76"/><path d="M0 290 112 323 400 260V400H0" fill="#1c204c"/>`;
- const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#171a60"/><stop offset=".55" stop-color="#7234cc"/><stop offset="1" stop-color="#fa6598"/></linearGradient></defs><rect fill="url(#sky)" width="400" height="400"/>${lights}${scene}</svg>`;
+ const sky=variant==='sunset-bg'?['#281751','#b15699','#ffb07d']:['#171a60','#7234cc','#fa6598'];
+ const portrait=variant==='default-bg'?
+   '<rect width="360" height="640" fill="#41355f"/><path d="M0 390Q165 245 360 410V640H0" fill="#594a80"/>':
+   `<defs><linearGradient id="sky" x2=".35" y2="1"><stop stop-color="${sky[0]}"/><stop offset=".55" stop-color="${sky[1]}"/><stop offset="1" stop-color="${sky[2]}"/></linearGradient></defs>
+    <rect width="360" height="640" fill="url(#sky)"/>${lights}<g transform="translate(-20 240)">${scene}</g>`;
+ const svg=cover?`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400"><defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#171a60"/><stop offset=".55" stop-color="#7234cc"/><stop offset="1" stop-color="#fa6598"/></linearGradient></defs><rect fill="url(#sky)" width="400" height="400"/>${lights}${scene}</svg>`:
+   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 640" width="360" height="640">${portrait}</svg>`;
  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)
 }
 // All review media is generated locally. Keys never resolve to an uploaded photo or URL.
 function reviewInfoImage(key,alt=''){
- if(key==='karaoke-cover'||key==='background')return `<img src="${roomArtwork(key==='karaoke-cover')}" alt="${financeEscape(alt)}">`;
+ if(['background','default-bg','sunset-bg'].includes(key))return `<img class="roomPortrait" src="${roomArtwork(false,key)}" alt="${financeEscape(alt||'Room background')}">`;
+ if(key==='karaoke-cover')return `<img src="${roomArtwork(true)}" alt="${financeEscape(alt)}">`;
  const icons={
   profile:['#9c65ff','#512ba6','<circle cx="64" cy="46" r="21"/><path d="M25 104a39 32 0 0 1 78 0Z"/>'],
   room:['#5cc9fc','#3265c7','<path d="M25 31h78a6 6 0 0 1 6 6v48a6 6 0 0 1-6 6H61L37 109V91H25a6 6 0 0 1-6-6V37a6 6 0 0 1 6-6" fill="none" stroke="white" stroke-width="7" stroke-linejoin="round"/><path d="M43 56v10m14-22v33m14-26v20m14-16v11" stroke="white" stroke-width="7" stroke-linecap="round"/>'],
@@ -1809,7 +1816,7 @@ function reviewInfoCard(entry) {
   const images = Boolean(entry.afterImage);
   const singleImage = images && changes.length === 1;
   return `<article data-review-id="${entry.id}" class="reviewInfoPanel reviewInfoEntry">
-    <div class="reviewInfoMeta"><b>${entry.type}</b><span>Submitted<br>${entry.submitted}</span></div>
+    <div class="reviewInfoMeta"><b>${entry.type}</b><span>${entry.result==='Moderated'?'Moderated':'Submitted'}<br>${entry.submitted}</span></div>
     <div class="reviewInfoIdentity">${initialAvatar(entry.name)}<div><bdi>${financeEscape(entry.name)}</bdi><small>UID ${entry.userId}</small></div></div>
     <div class="reviewInfoChanges ${images ? 'imageChanges' : 'textChanges'}${singleImage ? ' singleImageChange' : ''}">
       ${changes.map((key,index) => {
@@ -1824,8 +1831,8 @@ function reviewInfoCard(entry) {
         </div>`;
       }).join('')}
     </div>
-    ${entry.result ? `<div class="reviewInfoResult"><b class="${entry.result.toLowerCase()}">${entry.result}</b><span>Reviewer: ${entry.reviewer}<br>${entry.reviewed}</span></div>
-      ${entry.reason ? `<p class="reviewInfoReason">Rejection reason: ${financeEscape(entry.reason)}</p>` : ''}` :
+    ${entry.result ? `<div class="reviewInfoResult"><b class="${entry.result.toLowerCase()}">${entry.result}</b><span>${entry.result==='Moderated'?'Operator':'Reviewer'}: ${financeEscape(entry.reviewer)}<br>${entry.reviewed}</span></div>
+      ${entry.reason ? `<p class="reviewInfoReason">${entry.result==='Moderated'?'Reason':'Rejection reason'}: ${financeEscape(entry.reason)}</p>` : ''}` :
       `<div class="reviewInfoActions"><button type="button" class="reject" onclick="openReviewInfoDialog(${entry.id},'reject')">Reject</button><button type="button" class="approve" onclick="completeReviewInfo(${entry.id},'Approved')">Approve</button></div>`}
   </article>`;
 }
@@ -1857,7 +1864,7 @@ function openReviewInfoDialog(id, key) {
     </form>`;
   } else {
     const image = entry[key + 'Image'];
-    dialog.innerHTML = `<div class="reviewInfoPreviewHead"><h2 id="reviewInfoDialogTitle">${entry.type}</h2><button type="button" aria-label="Close preview" onclick="this.closest('dialog').close()">×</button></div>
+    dialog.innerHTML = `<div class="reviewInfoPreviewHead"><h2 id="reviewInfoDialogTitle">${entry.type}</h2><button type="button" class="centerDismiss" aria-label="Close preview" onclick="this.closest('dialog').close()"></button></div>
       ${image ? reviewInfoImage(image,entry.type) : `<p class="reviewInfoPreviewText" dir="auto">${financeEscape(entry[key])}</p>`}`;
   }
   dialog.showModal();
@@ -1882,6 +1889,7 @@ function completeReviewInfo(id, result, reason = '') {
 
   const displayTime = new Date(Date.now() + 5 * 3600000).toISOString().slice(0,19).replace('T',' ');
   Object.assign(entry,{result, reason, reviewer:'Me', reviewed:displayTime});
+  if(entry.replacement)PC.content.reviewed(entry);
   render();
   document.querySelector('.reviewInfoPage').scrollTop = scrollTop;
   toast(result === 'Approved' ? 'Review approved.' : 'Review rejected.');
@@ -2175,7 +2183,7 @@ function naturalWeekRange(startIso){const s=naturalWeekParse(startIso),e=natural
 function naturalWeekDiff(startIso){const cur=naturalWeekMonday(new Date()),sel=naturalWeekMonday(naturalWeekParse(startIso));return Math.round((cur-sel)/604800000)}
 function naturalWeekFactor(startIso){const n=naturalWeekDiff(startIso);if(n<=0)return 1;const presets=[1,.91,.84,.78];return presets[n]||Math.max(.55,1-n*.06)}
 function naturalWeekPeriodLabel(startIso){const n=naturalWeekDiff(startIso);if(n===0)return 'This Week';if(n===1)return 'Last Week';if(n===2)return 'Two Weeks Ago';return naturalWeekRange(startIso)}
-function ensureNaturalWeekOverlay(){if(document.getElementById('naturalWeekOverlay'))return;const o=document.createElement('div');o.id='naturalWeekOverlay';o.className='naturalWeekOverlay';o.onclick=e=>{if(e.target===o)closeNaturalWeekPicker()};o.innerHTML=`<div class="naturalWeekPanel" onclick="event.stopPropagation()"><div class="naturalWeekHandle"></div><div class="naturalWeekTitleRow"><span></span><b>Select Week</b><button onclick="closeNaturalWeekPicker()">×</button></div><div class="naturalWeekNav"><button onclick="shiftNaturalWeekYear(-1)">«</button><button onclick="shiftNaturalWeekMonth(-1)">‹</button><b id="naturalWeekMonthLabel"></b><button onclick="shiftNaturalWeekMonth(1)">›</button><button onclick="shiftNaturalWeekYear(1)">»</button></div><div class="naturalWeekDays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="naturalWeekGrid" class="naturalWeekGrid"></div><div id="naturalWeekSelected" class="naturalWeekSelected"></div><div class="naturalWeekQuick"><button onclick="pickNaturalThisWeek()">This Week</button></div><div class="naturalWeekActions"><button onclick="closeNaturalWeekPicker()">Cancel</button><button class="confirm" onclick="confirmNaturalWeekPicker()">Confirm</button></div></div>`;document.body.appendChild(o)}
+function ensureNaturalWeekOverlay(){if(document.getElementById('naturalWeekOverlay'))return;const o=document.createElement('div');o.id='naturalWeekOverlay';o.className='naturalWeekOverlay';o.onclick=e=>{if(e.target===o)closeNaturalWeekPicker()};o.innerHTML=`<div class="naturalWeekPanel" onclick="event.stopPropagation()"><div class="naturalWeekHandle"></div><div class="naturalWeekTitleRow"><span></span><b>Select Week</b><button class="centerDismiss" aria-label="Close" onclick="closeNaturalWeekPicker()"></button></div><div class="naturalWeekNav"><button onclick="shiftNaturalWeekYear(-1)">«</button><button onclick="shiftNaturalWeekMonth(-1)">‹</button><b id="naturalWeekMonthLabel"></b><button onclick="shiftNaturalWeekMonth(1)">›</button><button onclick="shiftNaturalWeekYear(1)">»</button></div><div class="naturalWeekDays"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div id="naturalWeekGrid" class="naturalWeekGrid"></div><div id="naturalWeekSelected" class="naturalWeekSelected"></div><div class="naturalWeekQuick"><button onclick="pickNaturalThisWeek()">This Week</button></div><div class="naturalWeekActions"><button onclick="closeNaturalWeekPicker()">Cancel</button><button class="confirm" onclick="confirmNaturalWeekPicker()">Confirm</button></div></div>`;document.body.appendChild(o)}
 function openNaturalWeekPicker(startIso,applyFn){ensureNaturalWeekOverlay();const s=naturalWeekMonday(naturalWeekParse(startIso||naturalWeekCurrentStart()));naturalWeekPickerState.selectedStart=naturalWeekIso(s);naturalWeekPickerState.viewYear=s.getFullYear();naturalWeekPickerState.viewMonth=s.getMonth();naturalWeekPickerState.applyFn=applyFn;renderNaturalWeekCalendar();document.getElementById('naturalWeekOverlay').classList.add('show')}
 function closeNaturalWeekPicker(){document.getElementById('naturalWeekOverlay')?.classList.remove('show')}
 function shiftNaturalWeekMonth(delta){let y=naturalWeekPickerState.viewYear,m=naturalWeekPickerState.viewMonth+delta;const d=new Date(y,m,1);naturalWeekPickerState.viewYear=d.getFullYear();naturalWeekPickerState.viewMonth=d.getMonth();renderNaturalWeekCalendar()}
@@ -3535,7 +3543,7 @@ body.salaryTheme .whatsappConfigBtn{background:#25d366!important;color:#fff!impo
 #paymentInfoOverlay{transform:none;max-width:none;width:100%;margin:0;display:none;position:fixed;inset:0;z-index:1600;background:#140c24;padding:0;align-items:stretch;justify-content:center}
 #paymentInfoOverlay.show{display:flex}
 .onlinePaymentPage{display:flex;flex-direction:column;width:100%;max-width:430px;height:100%;min-height:0;margin:auto;background:linear-gradient(155deg,#37348b 0,#140c24 160px);color:#fff;box-sizing:border-box;text-align:left}
-.onlinePaymentNav{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:68px;padding:10px 48px;box-sizing:border-box}.onlinePaymentNav h2{margin:0;text-align:center;font-size:17px;line-height:1.4}.onlinePaymentBack{position:absolute;left:12px;top:12px;border:0!important;background:none!important;color:#fff!important;font-size:32px;width:38px;height:44px;padding:0!important}
+.onlinePaymentNav{position:relative;flex:none;display:flex;align-items:center;justify-content:center;min-height:68px;padding:10px 48px;box-sizing:border-box}.onlinePaymentNav h2{margin:0;text-align:center;font-size:17px;line-height:1.4}.onlinePaymentBack{position:absolute;left:12px;top:12px;border:0!important;background:none;color:#fff!important;font-size:32px;width:38px;height:44px;padding:0!important}
 .onlinePaymentBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 13px 24px;scrollbar-width:none}.onlinePaymentBody::-webkit-scrollbar{display:none}
 .onlineField{display:block;margin:0 0 18px}.onlineField>span{display:block;color:#e8dd57;font-size:12px;line-height:1.5;margin:0 13px 8px}body.salaryTheme .onlineField input,body.salaryTheme .onlineField select{display:block;box-sizing:border-box;width:100%;height:50px;margin:0;padding:0 14px;border:1px solid #776d83;border-radius:28px;background:#382f45;color:#fff;font-family:inherit;font-size:15px;outline:none}body.salaryTheme .onlineField input::placeholder{color:#9c93a6}body.salaryTheme .onlineField input[readonly]{color:#b9b2c0}body.salaryTheme .onlineField select:disabled{opacity:.5}body.salaryTheme .onlineField input:focus,body.salaryTheme .onlineField select:focus{border-color:#c298ff;box-shadow:0 0 0 2px #a365ff33}body.salaryTheme .onlineField input[aria-invalid=true],body.salaryTheme .onlineField select[aria-invalid=true]{border-color:#ff9aab}.onlineField .onlineFieldError{display:block;margin:6px 12px 0;color:#ffabb8;font-size:11px;line-height:1.5}.onlineTraderHint{font-size:12px;color:#aaa0b5;line-height:1.6;margin:2px 0 20px}.onlineTraderHint.success{color:#90ddb0}.onlineTraderNote{background:#1c132b;border:1px solid #3d304c;border-radius:15px;padding:15px 14px;color:#aaa0b5;font-size:12px;line-height:1.6}.onlineTraderNote b{font-size:14px;color:white}.onlineTraderNote ul{margin:8px 0 0;padding-left:19px}.onlineTraderNote li+li{margin-top:8px}
 .onlinePaymentActions{flex:none;display:flex;gap:12px;background:#140c24;padding:12px 13px calc(12px + env(safe-area-inset-bottom))}.onlinePaymentActions button{flex:1;min-width:0;height:50px;border-radius:28px;font-family:inherit;font-size:15px;font-weight:650;color:#fff;border:1px solid #776d83;background:#291f36}.onlinePaymentActions .onlineSave{background:#a365ff;border-color:#a365ff}.onlineSave:disabled{opacity:.48;cursor:default}
@@ -3644,7 +3652,8 @@ body.salaryTheme #dataConfirmOverlay .payActions #dataConfirmAction[data-action=
   const updatePaymentNav=()=>{
     const desktop=!!document.querySelector('#root.pc');
     paymentNavButton.setAttribute('aria-label',desktop?'Close':'Back to payment methods');
-    paymentNavButton.innerHTML=desktop?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>':'‹';
+    paymentNavButton.classList.toggle('centerDismiss',desktop);
+    paymentNavButton.textContent=desktop?'':'‹';
   };
   const icon = method => method === 'Agency' ? '<span class="onlineMethodIcon agency"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>' : method === 'USDT' ? '<span class="onlineMethodIcon">₮</span>' : method === 'Coins' ? '<span class="onlineMethodIcon coins">★</span>' : method === 'EPAY' ? '<span class="onlineMethodIcon epay">EPay</span>' : method === 'Coin Trader Top-up' ? '<span class="onlineMethodIcon trader">💰</span>' : '<span class="onlineMethodIcon bank">▤</span>';
   const summary = (method,p) => method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
@@ -4055,8 +4064,8 @@ body.salaryTheme .reviewInfoReasonField textarea{width:100%;min-height:126px;dis
 .reviewInfoReasonField span{position:absolute;bottom:6px;right:10px;color:#c5b5d4;pointer-events:none}
 .reviewInfoDialog .reviewInfoActions{margin-top:16px}
 .reviewInfoDialog #reviewInfoError{color:#ff8b91;margin:7px 0 0}
-.reviewInfoPreviewHead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-.reviewInfoPreviewHead button{width:32px;height:32px;border:0;border-radius:6px;background:#ffffff26;color:white;font-size:20px}
+.reviewInfoPreviewHead{display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px;margin-bottom:12px}
+.reviewInfoPreviewHead h2{grid-column:2;text-align:center;overflow-wrap:anywhere}
 </style>
 <style>
 .benefitsPage{padding:12px 4.25% calc(20px + env(safe-area-inset-bottom));--benefits-accent:#a565f4;--benefits-muted:#c6b5d5}
@@ -4528,10 +4537,10 @@ body.salaryTheme #paymentInfoOverlay .onlinePaymentNav{
 body.salaryTheme #paymentInfoOverlay .onlinePaymentNav h2{text-align:left;font-size:19px;font-weight:600;letter-spacing:-.25px}
 body.salaryTheme #paymentInfoOverlay .onlinePaymentBack{
   position:static;order:1;flex:none;display:grid;place-items:center;
-  width:36px;height:36px;border:var(--drawer-border)!important;border-radius:9px;
-  background:#ffffff09!important;cursor:pointer
+  width:40px;height:40px;
+  cursor:pointer
 }
-body.salaryTheme #paymentInfoOverlay .onlinePaymentBack:hover{background:#ffffff18!important}
+body.salaryTheme #paymentInfoOverlay .onlinePaymentBack:hover{background-color:#ffffff26!important}
 body.salaryTheme #paymentInfoOverlay #onlinePaymentForm{
   padding:22px 26px;align-content:start;scrollbar-width:thin;scrollbar-color:#645881 transparent
 }
@@ -4589,7 +4598,7 @@ date:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h2m4 0h2',
 right:'M9 5l7 7-7 7',arrow:'M4 12h16m-6-6 6 6-6 6',up:'M6 18L18 6M6 6h12v12',
 copy:'M9 9h11v12H9zM15 6V3H4v12h2',check:'M4 12l5 5L20 6',
 search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
-close:'M6 6l12 12M6 18L18 6',help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01',
+help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3h.01',
 link:'M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7 7l2-2',
 chat:'M3 21l1.5-5a9 9 0 1 1 3.5 3.5zM8.5 8q1 6 7 7',
 coins:'M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M14 9a3.5 3.5 0 1 0 0 6',
@@ -4838,12 +4847,201 @@ function trend(id,key='coins'){
 function panel(label,body,repeat){
 const dialog=document.getElementById('pcdrawer');activePanel=repeat||null;
 if(!dialog.open)lastFocus=document.activeElement;
-dialog.innerHTML=`<div class="pcrow"><h2 id="pcdrawerTitle">${label}</h2><button class="pccontrol" aria-label="Close" onclick="PC.close()">${ic('close')}</button></div>${body}`;
+dialog.innerHTML=`<div class="pcrow"><h2 id="pcdrawerTitle">${label}</h2><button class="pccontrol centerDismiss" aria-label="Close" onclick="PC.close()"></button></div>${body}`;
 
 if(!dialog.open)dialog.showModal();dialog.scrollTop=0;dialog.onclose=()=>{activePanel=null;root.querySelectorAll('tr[data-current]').forEach(r=>r.removeAttribute('data-current'))};
 }
 function close(){document.getElementById('pcdrawer')?.close();activePanel=null;if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true})}
 // Shared role projections for the Team Management preview. A UID owns one highest role.
+// Published content is shared by all team projections of the same member.
+// The demo permission is independent of the right to review submissions.
+const Content=(()=>{
+ const profiles=new Map(),notifications=[];
+ const imageTypes=['Avatar','Cover','Background'];
+ const titleOf=t=>({Cover:'Room Cover',Background:'Room Background'})[t]||t;
+ const group=t=>reviewInfoItems.Profile.includes(t)?'Profile':'Room';
+ const cleared=t=>t==='Bio'||t==='Announcement';
+ const when=()=>new Date(Date.now()+18000000).toISOString().slice(0,19).replace('T',' ');
+ const allowed=()=>['Manager','Super Admin'].includes(state.demoRole);
+ const canManage=m=>m&&allowed()&&Team.primary(m)&&Team.pool().includes(m);
+ let nextId=10000,dialogState;
+ const defaults=uid=>({Avatar:'profile',Nickname:'User'+uid,Bio:'',Cover:'room','Room Name':'Room '+uid,Announcement:'',Background:'default-bg'});
+ function get(m){
+   if(!profiles.has(m.uid)){
+     const n=Number(m.uid)%4;
+     const data={Avatar:['bloom','orbit','dusk','note'][n],Nickname:m.name,
+       Bio:'I collect vinyl records and share a new artist every Friday. Tell me which songs you would like to hear next.',
+       Cover:'karaoke-cover','Room Name':m.name+'’s Lounge',
+       Announcement:'Welcome to the room! Request a song in the chat and join us on the mic. Our weekend sessions start at 8 PM.',
+       Background:'background'};
+     const fallback=defaults(m.uid);
+     profiles.set(m.uid,Object.fromEntries(Object.entries(data).map(([t,value])=>[t,{value,reset:value===fallback[t]}])))
+   }
+   return profiles.get(m.uid)
+ }
+ const display=m=>profiles.get(m.uid)?.Nickname.value??m.name;
+ const avatar=m=>reviewInfoImage(get(m).Avatar.value,'');
+ const photo=m=>'<span class="pcav publishedAvatar">'+avatar(m)+'</span>';
+ function value(t,v){
+   return imageTypes.includes(t)?reviewInfoImage(v,titleOf(t)):'<bdi>'+esc(v||'Empty')+'</bdi>'
+ }
+ function section(m,tab='Profile',message='',changed=''){
+   if(!canManage(m))return '';
+   const data=get(m);
+   const tabs=Object.keys(reviewInfoItems).map(k=>`<button type="button" data-ctab="${k}" aria-pressed="${tab===k}">${k}</button>`).join('');
+   const rows=reviewInfoItems[tab].map(t=>{
+     const field=data[t],label=titleOf(t),img=imageTypes.includes(t);
+     return `<div class="cmRow" data-field="${t}">
+       <div class="cmValue"><span>${label}</span>
+        ${field.reset?`<div class="cmDefault">${img?value(t,field.value)+'Default':value(t,field.value)}</div>`:
+          `<button type="button" class="cmRead" aria-label="Preview ${label}">${value(t,field.value)}${img?'<i>'+ic('search',14)+'</i>':field.value.length>68?'<small>View full text</small>':''}</button>`}
+        ${message&&changed===t?`<div class="cmFeedback" role="status" tabindex="-1">${esc(message)}${field.reset?'<button type="button" class="cmHistory">View history</button>':''}</div>`:''}
+       </div>
+       ${field.reset?'':`<button type="button" class="cmRemove" aria-label="${cleared(t)?'Clear':'Reset'} ${label}">${cleared(t)?'Clear':'Reset'}</button>`}
+       </div>`
+   }).join('');
+   return `<article class="tmCard cmBlock" data-uid="${m.uid}">
+     <h2>Content Management</h2>
+     <div class="cmTabs" role="group" aria-label="Content type">${tabs}</div>
+     ${rows}</article>`
+ }
+ function selected(){
+   const uid=root.querySelector('.cmBlock')?.dataset.uid;
+   return members().find(m=>m.uid===uid)
+ }
+ root.addEventListener('click',e=>{
+   const b=e.target.closest('.cmBlock button');
+   if(!b)return;
+   const m=selected();
+   if(!canManage(m))return;
+   const tab=b.dataset.ctab;
+   if(tab){
+     b.closest('.cmBlock').outerHTML=section(m,tab);
+     root.querySelector('[data-ctab="'+tab+'"]').focus({preventScroll:true});
+     return
+   }
+   const t=b.closest('.cmRow').dataset.field;
+   if(b.classList.contains('cmHistory')){
+     Object.assign(reviewInfoView,{category:group(t),item:t,status:'History'});
+     ws.reviewStatus='Moderated';ws.mobileReviewChanged=false;ws.reviewQuery=m.uid;
+     paging('reviewInfo',t).pageNo=1;delete ws.scroll.reviewInfo;go('reviewInfo');return
+   }
+   if(!get(m)[t].reset)open(m,t,b.classList.contains('cmRead'))
+ });
+ function open(m,t,preview,draft=''){
+   const field=get(m)[t],label=titleOf(t),verb=cleared(t)?'Clear':'Reset';
+   const dlg=document.createElement('dialog');
+   dlg.className='cmDialog';dlg.setAttribute('aria-labelledby','cmTitle');
+   dlg.innerHTML=preview?
+    `<div class="cmHeading"><h2 id="cmTitle">${label}</h2><button class="centerDismiss" aria-label="Close preview"></button></div><div class="cmFull">${value(t,field.value)}</div>`:
+    `<form novalidate><h2 id="cmTitle">${verb} ${label}?</h2>
+      <div class="cmBody">
+        <textarea dir="auto" id="cmReason" aria-label="Reason" required placeholder="Enter a reason (required)" aria-describedby="cmHelp cmError"></textarea>
+        <div id="cmHelp">This reason will be sent to the member.</div>
+        <div id="cmError" class="cmError" hidden role="alert">Enter a reason.</div>
+      </div>
+      <div class="cmButtons"><button type="button">Cancel</button><button type="submit">Confirm</button></div></form>`;
+   root.append(dlg);
+   const editor=dlg.querySelector('textarea');
+   dialogState={dlg,uid:m.uid,t,preview,field,editor,operator:demoConfig().id};
+   dlg.addEventListener('close',()=>{if(dialogState?.dlg===dlg)dialogState=null;dlg.remove()},{once:true});
+   dlg.querySelector('button').onclick=()=>dlg.close();
+   if(editor){
+     editor.value=draft;
+     const error=dlg.querySelector('.cmError'),operator=demoConfig().id;
+     editor.oninput=()=>{error.hidden=true;editor.removeAttribute('aria-invalid')};
+     dlg.querySelector('form').onsubmit=e=>{
+       e.preventDefault();
+       if(!dlg.open)return;
+       const reason=editor.value.trim();
+       if(!reason){error.hidden=false;editor.setAttribute('aria-invalid','true');editor.focus();return}
+       dlg.close();
+       if(operator!==demoConfig().id||!canManage(m)||m!==selected()||get(m)[t]!==field){
+         refresh(m,t,'Content or access changed. Check the latest details.');return
+       }
+       const after=defaults(m.uid)[t],now=when();
+       const entry=record(m,t,field.value,after);
+       const reviewer=demoConfig().role+' '+demoConfig().name+' (UID '+operator+')';
+       Object.assign(entry,{result:'Moderated',reason,reviewer,reviewed:now,submitted:now});
+       reviewInfoEntries.unshift(entry);
+       get(m)[t]={value:after,reset:true};
+       notifications.unshift({entry,operator,field:get(m)[t],body:reviewer+(cleared(t)?' cleared your '+label.toLowerCase()+'.':' reset your '+label.toLowerCase()+' to the default.')+'\nReason: '+reason+'\nYou can edit it and submit it again for review.'});
+       refresh(m,t,label+(cleared(t)?' cleared.':' reset.')+' Member notified.');
+       window.previewUpdate?.()
+     }
+   }
+   dlg.showModal()
+ }
+ function record(m,t,before,after){
+   const img=imageTypes.includes(t);
+   return {id:nextId++,category:group(t),type:t,name:group(t)==='Room'?get(m)['Room Name'].value:display(m),userId:m.uid,
+      ...(img?{beforeImage:before,afterImage:after}:{before:before||'Empty',after:after||'Empty'})}
+ }
+ function refresh(m,t,message){
+   const area=root.querySelector('.tmDetails,#teamDialog[open]');
+   if(!area||area.querySelector('.cmBlock')?.dataset.uid!==m.uid)return;
+   const pos=area.scrollTop;
+   if(wide.matches){
+     const box=Team.scrollBox(),y=box?.scrollTop||0;
+     root.querySelector('#pcresults').innerHTML=teamRows();
+     inspect(m.uid);
+     if(Team.scrollBox())Team.scrollBox().scrollTop=y
+   }else{
+     draw()
+   }
+   const block=root.querySelector('.cmBlock');
+   if(!block)return;
+   block.outerHTML=section(m,group(t),message,t);
+   const scroller=root.querySelector('.tmDetails,#teamDialog[open]');
+   scroller.scrollTop=pos;
+   const feedback=scroller.querySelector('.cmFeedback');
+   feedback?.focus({preventScroll:true});feedback?.closest('.cmRow').scrollIntoView({block:'nearest'})
+ }
+ function save(){
+   const d=dialogState;
+   return {tab:root.querySelector('[data-ctab][aria-pressed=true]')?.dataset.ctab,
+     top:root.querySelector('.tmDetails,#teamDialog[open]')?.scrollTop,
+     modal:d?.dlg.open?{...d,draft:d.editor?.value}:null}
+ }
+ function restore({tab,top,modal}){
+   const m=selected();
+   if(!tab||!canManage(m))return;
+   root.querySelector('.cmBlock').outerHTML=section(m,tab);
+   root.querySelector('.tmDetails,#teamDialog[open]').scrollTop=top||0;
+   if(modal&&modal.uid===m.uid&&get(m)[modal.t]===modal.field&&modal.operator===demoConfig().id){
+     root.querySelector('[data-field="'+modal.t+'"] '+(modal.preview?'.cmRead':'.cmRemove'))?.focus({preventScroll:true});
+     open(m,modal.t,modal.preview,modal.draft)
+   }
+ }
+ // Assessment tools simulate a member receiving the message and submitting a replacement.
+ function inbox(){
+   return notifications.filter(n=>n.operator===demoConfig().id).map(n=>{
+     const {entry:e}=n;
+     return {id:e.id,uid:e.userId,time:e.reviewed,body:n.body,canSubmit:!n.pending&&profiles.get(e.userId)[e.type]===n.field}
+   })
+ }
+ function resubmit(id){
+   const note=notifications.find(n=>n.entry.id===id);
+   if(!note||!inbox().some(n=>n.id===id&&n.canSubmit))return;
+   const {userId:uid,type:t,category}=note.entry;
+   const m=Team.pool().find(x=>x.uid===uid);
+   if(!m||Team.own(m))return;
+   const values={Avatar:'note',Nickname:'River '+uid,Bio:'Join me for a weekend listening session.',Cover:'dusk','Room Name':'Sunday Sessions',Announcement:'Open mic starts at 7 PM.',Background:'sunset-bg'};
+   const entry=record(m,t,note.field.value,values[t]);
+   Object.assign(entry,{submitted:when(),replacement:true});
+   note.pending=entry;reviewInfoEntries.unshift(entry);
+   Object.assign(reviewInfoView,{category,item:t,status:'Pending'});
+   ws.reviewStatus='Pending';ws.mobileReviewChanged=false;ws.reviewQuery='';paging('reviewInfo',t).pageNo=1;delete ws.scroll.reviewInfo;go('reviewInfo')
+ }
+ function reviewed(entry){
+   const n=notifications.find(x=>x.pending===entry);
+   if(!n)return;
+   if(entry.result==='Approved')profiles.get(entry.userId)[entry.type]={value:entry.afterImage||entry.after,reset:false};
+   n.pending=null
+ }
+ return {section,display,avatar,photo,save,restore,allowed,inbox,resubmit,reviewed}
+})();
+
 const Team=(()=>{
  const ledgers=new Map(),orgs=new Map(),admissions=new Map();
  const orgKey=()=>state.demoRole==='BD'?'bd':'org';
@@ -4995,18 +5193,18 @@ const Team=(()=>{
   const basic=[['Country / Region',m.country],['Time Zone',m.timeZone]];
   return m.role==='Host'?[...basic,['Direct Superior',superior],['Join Time',m.joined]]:[...basic,['Join Time',m.joined],['Direct Superior',superior],['Invitation Code',m.code],['Management Path',m.chain.join(' › ')]]
  };
- const description=m=>own(m)?'You':m.high===m.role?'':label(m.high);
+ const description=m=>(own(m)||m.high===m.role)?'':label(m.high);
  const copyCode=m=>`<button class="tmCopy" onclick="PC.copy(this,'${esc(m.code)}')" title="Copy invitation code"><span>${esc(m.code)}</span>${ic('copy',16)}</button>`;
  function face(m){
-  return `<span class="tmInitial" style="--tone:${(Number(m.uid)*53)%360}">${esc(m.name[0])}</span>`
+  return Content.avatar(m)
  }
- function head(m){return `<div class="tmPerson">${face(m)}<div><div class="tmName"><strong dir="auto">${esc(m.name)}</strong><span class="tmBadge" data-role="${m.role}">${label(m.role)}</span></div><small>UID ${m.uid}${description(m)?' · '+description(m):''}</small></div><span class="tmState ${m.status?'':'bad'}">${memberStatus(m)}</span></div>`}
+ function head(m){return `<div class="tmPerson">${face(m)}<div><div class="tmName"><strong dir="auto">${esc(Content.display(m))}</strong><span class="tmBadge" data-role="${m.role}">${label(m.role)}</span></div><small>UID ${m.uid}${description(m)?' · '+description(m):''}</small></div><span class="tmState ${m.status?'':'bad'}">${memberStatus(m)}</span></div>`}
  function actions(m){
-  if(own(m))return '';
+  if(!primary(m))return '';
   const btn=(fn,t,cls='')=>`<button type="button" class="pclink ${cls}" onclick="PC.${fn}('${m.uid}')">${t}</button>`;
   const change=m.status||canRelease(m,active(m.uid))?btn('act',m.status?'Ban':'Unban',m.status?'suspend':'restore'):'';
   const history=wide.matches?'':btn('teamUI.records','Ban Records','tmHistory');
-  return btn('desk.inspect','Details')+(primary(m)?change+history:'')
+  return btn('desk.inspect','Details')+change+history
  }
  function card(m){
   const parts=counts(m),ops=actions(m);
@@ -5023,7 +5221,7 @@ const Team=(()=>{
   const parent=ws.trail.at(-1)?.member,detail=ws.detail,role=activeRole();
   const title=detail?'Member Details':parent?'Team Overview':'Team Management';
   const header=`<header class="tmTop"><button aria-label="Back" onclick="PC.teamUI.back()">${ic('right',22)}</button>${title}</header>`;
-  if(detail)return `<main class="tmPage">${header}<div class="tmDetails"><div class="tmCard">${head(detail)}</div><article class="tmCard"><h2>Member Information</h2><div class="tmInfo">${information(detail).map(([k,v],i)=>`<div><span>${k}</span>${i===4?copyCode(detail):`<b>${esc(v)}</b>`}</div>`).join('')}</div></article></div></main>`;
+  if(detail)return `<main class="tmPage">${header}<div class="tmDetails"><div class="tmCard">${head(detail)}</div><article class="tmCard"><h2>Member Information</h2><div class="tmInfo">${information(detail).map(([k,v],i)=>`<div><span>${k}</span>${i===4?copyCode(detail):`<b>${esc(v)}</b>`}</div>`).join('')}</div></article>${Content.section(detail)}</div></main>`;
   const tabs=roleOptions(parent).map(r=>`<button aria-pressed="${role===r}" onclick="PC.desk.switchTeam('${r}')">${label(r)}</button>`).join('');
   return `<main class="tmPage">${header}
    ${parent?`<div class="tmParent">${esc(parent.name)} · ${label(parent.role)} <small>UID ${parent.uid}</small></div>`:''}
@@ -5041,10 +5239,10 @@ const Team=(()=>{
   else if(ws.trail.length)up(ws.trail.length-1);
   else goBack()
  }
- function showDetail(m){ws.returnToBans=false;ws.position=root.querySelector('#teamList')?.scrollTop||0;ws.detail=m;draw()}
+ function showDetail(m){if(!primary(m)||!members().includes(m))return;ws.returnToBans=false;ws.position=root.querySelector('#teamList')?.scrollTop||0;ws.detail=m;draw()}
  function sheet(title,content,style=''){
   const dlg=document.createElement('dialog');dlg.className='tmSheet '+style;dlg.setAttribute('aria-label',title);
-  dlg.innerHTML=`<div class="tmSheetHead"><h2>${title}</h2><button aria-label="Close">${ic('close',18)}</button></div>${content}`;
+  dlg.innerHTML=`<div class="tmSheetHead"><h2>${title}</h2><button type="button" class="centerDismiss" aria-label="Close"></button></div>${content}`;
   root.append(dlg);
   dlg.querySelector('[aria-label=Close]').onclick=()=>dlg.close();
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});
@@ -5406,9 +5604,9 @@ function comparison(id){
  const name=({Cover:'Room Cover',Background:'Room Background'})[x.type]||x.type;
  const side=k=>x[k+'Image']?reviewInfoImage(x[k+'Image'],name):x[k]?`<p dir="auto">${esc(x[k])}</p>`:'<p class="absent">—</p>';
  panel(name,`<section class="compareReview">
- <div class="reviewIdentity">${person(x,'UID '+x.userId)}<span>Submitted ${esc(x.submitted)} · UTC+5</span></div>
+ <div class="reviewIdentity">${person(x,'UID '+x.userId)}<span>${x.result==='Moderated'?'Moderated':'Submitted'} ${esc(x.submitted)} · UTC+5</span></div>
  <div class="sideBySide">${['before','after'].map((k,i)=>`<section><h3>${i?'After':'Before'}</h3><div>${side(k)}</div></section>`).join('')}</div>
- <footer>${x.result?`<div>${chip(x.result,x.result==='Rejected'?'bad':'')} ${esc(x.reviewer)} · ${esc(x.reviewed)}${x.reason?`<p dir="auto">${esc(x.reason)}</p>`:''}</div>`:`<button class="pccontrol danger" onclick="openReviewInfoDialog(${id},'reject')">Reject</button><button class="pcprimary" onclick="completeReviewInfo(${id},'Approved')">Approve</button>`}</footer>
+ <footer>${x.result?`<div>${chip(x.result,['Rejected','Moderated'].includes(x.result)?'bad':'')} ${esc(x.reviewer)} · ${esc(x.reviewed)}${x.reason?`<p dir="auto">${esc(x.reason)}</p>`:''}</div>`:`<button class="pccontrol danger" onclick="openReviewInfoDialog(${id},'reject')">Reject</button><button class="pcprimary" onclick="completeReviewInfo(${id},'Approved')">Approve</button>`}</footer>
  </section>`);
  markCurrentRow('[data-rid="'+x.id+'"]')
 }
@@ -5498,7 +5696,7 @@ function teamPopup(title,markup){
    root.querySelector('tr[aria-selected=true]')?.setAttribute('aria-selected','false');dlg.remove()
   })
  }
- dlg.innerHTML=`<header><h2 id="teamDialogTitle">${title}</h2><button aria-label="Close" onclick="this.closest('dialog').close()">${ic('close')}</button></header>${markup}`;
+ dlg.innerHTML=`<header><h2 id="teamDialogTitle">${title}</h2><button type="button" class="centerDismiss" aria-label="Close" onclick="this.closest('dialog').close()"></button></header>${markup}`;
  if(dlg.querySelector('.profileTitle'))dlg.classList.add('memberDrawer');
  if(!dlg.open)dlg.showModal();else dlg.querySelector('header button').focus({preventScroll:true});
  return dlg;
@@ -5506,7 +5704,7 @@ function teamPopup(title,markup){
 function inspect(uid){
  if(wide.matches&&current()==='teamData')return;
  const m=members().find(x=>x.uid===String(uid));
- if(!m||Team.own(m))return;
+ if(!m||!Team.primary(m))return;
  if(!wide.matches){Team.showDetail(m);return}
  const role=m.role==='Host'?'Host':teamTabDisplayRole(m.role);
  const rows=[['Role',role],...Team.information(m)];
@@ -5517,8 +5715,8 @@ function inspect(uid){
   if(k==='Management Path')return `<div class="pcPathNames">${m.chain.map(roleFromPath).join('')}</div>`;
   return esc(v)
  }
- const dlg=teamPopup('Member details',`<div class="profileTitle"><span class="memberAvatar">${esc(m.name[0])}</span><div><strong>${esc(m.name)}</strong><button class="uidCopy" title="Copy UID" onclick="PC.copy(this,'${uid}')"><span>UID ${uid}</span> ${ic('copy',14)}</button></div>${memberChip(m)}</div>
- <dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${detailValue(k,v)}</dd></div>`).join('')}</dl>`);
+ const dlg=teamPopup('Member details',`<div class="profileTitle"><span class="memberAvatar">${Content.avatar(m)}</span><div><strong>${esc(Content.display(m))}</strong><button class="uidCopy" title="Copy UID" onclick="PC.copy(this,'${uid}')"><span>UID ${uid}</span> ${ic('copy',14)}</button></div>${memberChip(m)}</div>
+ <dl>${rows.map(([k,v])=>`<div><dt>${k}</dt><dd>${detailValue(k,v)}</dd></div>`).join('')}</dl>${Content.section(m)}`);
  dlg.dataset.profile=uid;
  root.querySelectorAll('tr[data-person]').forEach(el=>el.setAttribute('aria-selected',String(el.dataset.person===String(uid))));
  root.querySelector('tr[aria-selected=true]')?.scrollIntoView({block:'nearest'});
@@ -5639,12 +5837,12 @@ function teamRows(){
   return `<td class="teamSummary"><div class="subTeams">${groups.join('')}</div></td>`
  }
  function who(m){
-  const self=Team.own(m),alias=Team.description(m);
-  const content=person(m,'UID '+m.uid+(self?' · You':''),self?'':alias);
-  return weekly||self?content:`<button class="openWho" onclick="PC.desk.inspect('${m.uid}')">${content}</button>`
+  const alias=Team.description(m);
+  const content=person({...m,name:Content.display(m)},'UID '+m.uid,alias,Content.photo(m));
+  return weekly||!Team.primary(m)?content:`<button class="openWho" onclick="PC.desk.inspect('${m.uid}')">${content}</button>`
  }
  const page=listPage(list);
- const rows=page.items.map(m=>`<tr data-person="${m.uid}"${weekly?'':' aria-selected="false"'}><td>${who(m)}</td>
+ const rows=page.items.map(m=>`<tr data-person="${m.uid}"${weekly||!Team.primary(m)?'':' aria-selected="false"'}><td>${who(m)}</td>
  ${host?'':`<td class="levelCell">${esc(m.level||'—')}</td>`}
  <td>${host?esc(m.agencyName||m.directSuperiorName):namedRole(m.directSuperiorName,m.directSuperiorRole)}</td>
  ${weekly?fields(m).map(([,v])=>`<td class="num">${v}</td>`).join(''):countLinks(m)}
@@ -5768,20 +5966,20 @@ function agencyRows(){
 }
 const desk={
  matchesMobileReview(x){
-  return matchesUid(x.userId,ws.reviewQuery)&&(ws.mobileReviewChanged||!['Approved','Rejected'].includes(ws.reviewStatus)||ws.reviewStatus===x.result)
+  return matchesUid(x.userId,ws.reviewQuery)&&(ws.mobileReviewChanged||!['Approved','Rejected','Moderated'].includes(ws.reviewStatus)||ws.reviewStatus===x.result)
  },
  matchesApplication(x){return matchesUid(x.uid,ws.appQuery)},
  mobileFilters(info){
   const filters=info?['reviewQuery','reviewStatus']:['appQuery'];
   return filters.map(k=>{
    const v=ws[k],status=k==='reviewStatus';
-   if(!v||status&&(ws.mobileReviewChanged||!['Approved','Rejected'].includes(v)))return '';
+   if(!v||status&&(ws.mobileReviewChanged||!['Approved','Rejected','Moderated'].includes(v)))return '';
    return `<button class="activeMobileFilter" aria-label="Clear ${esc(v)}" onclick="PC.desk.clearMobileFilter('${k}')">${status?'':'UID '}${esc(v)} ×</button>`
   }).join('')
  },
  clearMobileFilter(k){ws[k]=k==='reviewStatus'?'History':'';paging().pageNo=1;draw()},
  resetAnalysisPage(){paging().pageNo=1},mobileReviewStatus(){ws.mobileReviewChanged=true},savePosition,toggleTeamMenu,toggleRail(){railChoice=!root.querySelector('#pcrail').classList.contains('compact');rail()},comparison,resetLine,setMetric,searchRecipient,chooseProp,changeScope:setAnalysisTab,billDetails,reviewTab,inspect,switchTeam,query,pageTo,
- change(k,v){paging().pageNo=1;ws[k]=v;if(k==='reviewStatus')reviewInfoView.status=v==='Approved'||v==='Rejected'?'History':'Pending';draw()},
+ change(k,v){paging().pageNo=1;ws[k]=v;if(k==='reviewStatus')reviewInfoView.status=['Approved','Rejected','Moderated','History'].includes(v)?'History':'Pending';draw()},
  clear(){clearTeam();draw()},
  drill,up,
  sort(bills,metric,button){
@@ -5880,8 +6078,8 @@ function reviewDesk(){
  const page=listPage(rows);
  return `<section class="reviewInfoPage recordsView ${['Avatar','Cover','Background'].includes(item)?'imageReviews':'textReviews'}">
  ${tabs(menu,item,k=>`PC.desk.reviewTab('${k}')`,'pctabs typeBar')}
- <div class="pcbox"><div class="filterLine">${customInput('reviewQuery','Search UID',ws.reviewQuery)}${choose('reviewStatus',['All statuses','Pending','Approved','Rejected',...(status==='History'?['History']:[])],status,'Review status')}${resetControl()}<span class="filterCount">UTC+5</span></div>
- ${table([category==='Room'?'Room':'Member','Before','After','Status','Submission time','Actions / Review details'],page.items.map(x=>`<tr data-rid="${x.id}"><td>${person(x,'UID '+x.userId)}</td><td>${change(x,'before')}</td><td>${change(x,'after')}</td><td>${chip(x.result||'Pending',!x.result?'wait':x.result==='Rejected'?'bad':'')}</td><td>${recordStamp(x.submitted)}</td><td>${x.result?history(x):`<div class="revActions"><button class="pclink approve" onclick="completeReviewInfo(${x.id},'Approved')">Approve</button><button class="pclink danger" onclick="openReviewInfoDialog(${x.id},'reject')">Reject</button></div>`}</td></tr>`))}${page.pager}</div>
+ <div class="pcbox"><div class="filterLine">${customInput('reviewQuery','Search UID',ws.reviewQuery)}${choose('reviewStatus',['All statuses','Pending','Approved','Rejected','Moderated','History'],status,'Review status')}${resetControl()}<span class="filterCount">UTC+5</span></div>
+ ${table([category==='Room'?'Room':'Member','Before','After','Status','Submitted / moderated','Actions / Review details'],page.items.map(x=>`<tr data-rid="${x.id}"><td>${person(x,'UID '+x.userId)}</td><td>${change(x,'before')}</td><td>${change(x,'after')}</td><td>${chip(x.result||'Pending',!x.result?'wait':['Rejected','Moderated'].includes(x.result)?'bad':'')}</td><td>${recordStamp(x.submitted)}</td><td>${x.result?history(x):`<div class="revActions"><button class="pclink approve" onclick="completeReviewInfo(${x.id},'Approved')">Approve</button><button class="pclink danger" onclick="openReviewInfoDialog(${x.id},'reject')">Reject</button></div>`}</td></tr>`))}${page.pager}</div>
  <div class="pcnative"><dialog class="reviewInfoDialog" id="reviewInfoDialog" aria-labelledby="reviewInfoDialogTitle"></dialog></div></section>`
 }
 function grantDesk(){
@@ -5998,6 +6196,10 @@ if(document.querySelector('#paymentInfoOverlay.show'))payoutUI.updatePaymentNav(
 if(!desktop){
 if(isTeamList(k)){root.innerHTML=Team.mobilePage();return}
 mobile();
+if(k==='reviewInfo'){
+ const active=root.querySelector('[data-review-switch=item][aria-pressed=true]');
+ if(active)active.parentNode.scrollLeft=Math.max(0,active.offsetLeft-active.parentNode.offsetLeft-10)
+}
 return
 }
 const body=pages[k];
@@ -6036,6 +6238,7 @@ function handleSize(){
    go('paymentMethods');document.querySelector('#paymentInfoOverlay.show .onlinePaymentBack')?.focus({preventScroll:true});return
  }
  if(isTeamList(sub)){
+   const contentState=Content.save();
    const row=ws.detail?.uid||document.querySelector('#teamDialog[open]')?.dataset.profile;
    const savedY=Team.scrollBox()?.scrollTop||ws.position||0;
    ws.detail=null;
@@ -6046,7 +6249,7 @@ function handleSize(){
    }
    draw();
    if(Team.scrollBox())Team.scrollBox().scrollTop=savedY;
-   if(row)inspect(row);
+   if(row){inspect(row);Content.restore(contentState)}
    return
  }
  const profileUID=document.querySelector('#teamDialog[open]')?.dataset.profile;
@@ -6109,7 +6312,7 @@ function handleSize(){
 }
 wide.addEventListener('change',handleSize);
 hist=['login'];draw();root.style.removeProperty('visibility');
-return {desk,go,act,close,trend,report,teamUI:Team,loginNote:loginDemo.note,desktop:()=>wide.matches,
+return {desk,go,act,close,trend,report,content:Content,teamUI:Team,loginNote:loginDemo.note,desktop:()=>wide.matches,
 benefitGuide(markup){
  const content=document.createElement('section');
  content.className='benefitGuide pcnative';
@@ -6135,10 +6338,10 @@ const hold=()=>!!document.querySelector('dialog[open],#modal.show,#waOverlay.sho
 const categories=['login','home','team','banRecords','teamData','analysis','salary','reviewApply','reviewInfo','props','rewards','paymentMethods'];
 const active=()=>current()==='teamData'&&!document.querySelector('#root.pc')?'team':categories.includes(current())?current():hist.find(k=>k!=='home'&&categories.includes(k))||'home';
 const role=()=>state.demoRole;
-const controls=()=>({role:role(),page:active(),desktop:PC.desktop(),loginNote:current()==='login'?PC.loginNote():'',reward:invitationRewardDemo.reward,qualified:invitationRewardDemo.qualified,history:invitationRewardDemo.history,hold:hold()});
+const controls=()=>({role:role(),page:active(),desktop:PC.desktop(),loginNote:current()==='login'?PC.loginNote():'',reward:invitationRewardDemo.reward,qualified:invitationRewardDemo.qualified,history:invitationRewardDemo.history,hold:hold(),cmBusy:!!document.querySelector('dialog[open]:not(#teamDialog)'),moderation:PC.content.allowed(),notes:PC.content.inbox().length});
 const drawControls=()=>{if(typeof window.updatePreviewUI==='function')window.updatePreviewUI(controls())};
 window.previewUpdate=()=>queueMicrotask(drawControls);
-window.demoBridge={controls,activate(r,page,keepSubpage=false){
+window.demoBridge={controls,content:PC.content,team:PC.desk,activate(r,page,keepSubpage=false){
 
 
  if(r!==role()){
@@ -6154,7 +6357,7 @@ window.demoBridge={controls,activate(r,page,keepSubpage=false){
  new MutationObserver(drawControls).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open','class']});drawControls()
 }};
 const pm=document.querySelector('.onlinePaymentHeader');
-if(pm){const btn=document.createElement('button');btn.className='pcPayClose';btn.setAttribute('aria-label','Close payment methods');btn.textContent='×';btn.onclick=()=>hidePaymentMethodSheet();pm.append(btn)}
+if(pm){const btn=document.createElement('button');btn.className='pcPayClose centerDismiss';btn.setAttribute('aria-label','Close payment methods');btn.onclick=()=>hidePaymentMethodSheet();pm.append(btn)}
 })();
 </script><style>@media(min-width:960px){
 body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax(0,1fr);--space:clamp(22px,2.35vw,44px);font-size:14px;--paper:#1b1a2a;--sub:#b2afc5}
@@ -6831,6 +7034,7 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root .tmPage [aria-pressed=true],#root .tmSearch button{background:var(--lilac);color:#fff;font-weight:500}
 #root .tmDateLabel,.tmScope,.tmSearch,.tmDate,.tmName,.tmPerson,.tmActions,.tmParent{display:flex;align-items:center}
 #root .tmDateLabel{min-height:64px;justify-content:space-between}
+#root .tmPage .tmFilter .tmDateLabel:has(.tmPeriods){min-height:0;padding:12px 0}
 #root .tmPeriods{padding:3px}
 #root .tmPeriods button{min-width:64px;min-height:35px;border-radius:18px}
 #root .tmPage .tmDate{justify-content:space-between;width:100%;border-radius:15px;background:#30223f;min-height:50px;padding:0 16px;font-size:14px}
@@ -6881,12 +7085,11 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root .tmSheet{position:fixed;inset:auto 0 0;margin:0 auto;background:linear-gradient(#56327c,#1a0b28);padding:0 16px calc(16px + env(safe-area-inset-bottom));border:none;width:min(100%,430px);max-width:none;max-height:85dvh;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:20px 20px 0 0}
 #root .tmSheet::backdrop{background:#050111a6}
 #root .tmSheetHead{position:sticky;top:0;z-index:1;background:#56327c;display:flex;align-items:center;justify-content:center;min-height:56px;gap:5px}
-#root .tmSheetHead h2{margin:0;font-size:18px;font-weight:600;text-align:center;padding:10px 32px}
-#root .tmSheetHead button{position:absolute;right:-7px;width:40px;height:40px;display:grid;place-items:center;color:#dac9ef}
+#root .tmSheetHead h2{margin:0;font-size:18px;font-weight:600;text-align:center;padding:10px 44px;overflow-wrap:anywhere}
+#root .tmSheetHead button{position:absolute;right:0}
 #root .tmFor{margin:0 0 20px;color:#d6c7e5;text-align:center}
 #root.app .tmSheet.tmRecords{padding:0 16px calc(28px + env(safe-area-inset-bottom));background:linear-gradient(#533178,#190b26);color:#fff}
 #root.app .tmRecords .tmSheetHead{position:relative;background:transparent;min-height:54px;padding-top:6px}
-#root.app .tmRecords .tmSheetHead button svg{border-radius:50%;padding:2px;background:#ffffff22;width:19px;height:19px}
 #root.app .tmRecords .tmFor{font-size:14px;line-height:20px;color:#c9b4de;margin:0 0 12px;overflow-wrap:anywhere}
 #root.app .tmRecord{padding:12px;border-radius:14px;border:1px solid #ffffff1f;background:linear-gradient(103deg,#523184,#180039)}
 #root.app .tmRecordTitle{display:flex;align-items:center;justify-content:space-between}
@@ -6905,8 +7108,6 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.app .tmRecord .recordUnban{position:relative}
 #root.app .tmRecord .recordUnban::after{content:"";position:absolute;inset:-5px -3px}
 #root.app .tmRecords .tmSheetHead h2{font-size:20px;font-weight:500}
-#root.app .tmRecords .tmSheetHead button{right:-6px}
-#root.app .tmRecords .tmSheetHead button:active{opacity:.75}
 #root .tmForm{display:grid;align-items:center;grid-template-columns:max-content minmax(0,1fr);gap:12px;color:#c9bcd9}
 #root .tmForm i{color:#ff8597}
 #root .tmForm>:is(strong,span,button){display:flex;align-items:center;border-radius:12px;border:1px solid #ffffff33;min-height:48px;background:#ffffff24;padding:10px 12px;overflow-wrap:anywhere;text-align:left}
@@ -6943,9 +7144,10 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 @media(max-height:700px){
  #root .tmPage .tmTop{height:48px;font-size:18px}
  #root .tmPage .tmDateLabel{min-height:46px}
+ #root .tmPage .tmFilter .tmDateLabel:has(.tmPeriods){padding:10px 0}
  #root .tmPage .tmDate{min-height:42px}
  #root .tmFilter{padding-bottom:4px}
- #root .tmSearch{margin-top:8px}
+ #root .tmSearch{margin-top:10px}
 }
 @media(max-height:510px){
  #root.app .tmPage{overflow:auto;display:block}
@@ -6953,9 +7155,8 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 }
 @media(min-width:960px){
  #root.pc .tmSheet{inset:0;max-height:90dvh;width:min(480px,90vw);padding:0 24px 22px;margin:auto;border-radius:16px;background:#201e32;box-shadow:0 26px 80px #03020d88;border:1px solid var(--stroke)}
- #root.pc .tmSheet .tmSheetHead{background:#201e32;justify-content:space-between;border-bottom:1px solid var(--stroke);margin-bottom:18px;min-height:66px}
- #root.pc .tmSheet .tmSheetHead h2{font-size:17px;padding-inline:0}
- #root.pc .tmSheet .tmSheetHead button{border-radius:8px;background:#ffffff0b;right:0;width:32px;height:32px}
+ #root.pc .tmSheet .tmSheetHead{background:#201e32;justify-content:center;border-bottom:1px solid var(--stroke);margin-bottom:18px;min-height:66px}
+ #root.pc .tmSheet .tmSheetHead h2{font-size:17px}
  #root.pc .tmSheet .tmChoices button:hover,#root.pc .tmSheet .tmDays button:enabled:hover,#root.pc .tmForm button:hover{background:#ffffff17}
  #root.pc .tmSheet :is(.tmChoices,.tmDays) button[aria-pressed=true]{background:var(--pc-purple);color:white}
  #root.pc :is(.tmError,.tmForm i){color:var(--pc-red)}
@@ -7042,7 +7243,6 @@ body.salaryTheme #root.pc{grid-template-columns:clamp(200px,15.8vw,236px) minmax
 #root.pc .pctable :is(.pclink,.openWho):hover{color:#e6d8ff}
 #root.pc .pctable :is(.danger,.suspend):hover{color:#ffd2db}
 #root.pc .pctable .restore:hover{color:#bcffe1}
-#root.pc #pcdrawer>.pcrow:first-child>button[aria-label=Close]{display:grid;place-items:center;width:36px;height:36px;padding:0}
 #root.pc #teamDialog.memberDrawer dd{max-width:66%;line-height:1.65}
 #root.pc #teamDialog .uidCopy{min-height:28px}
 #root.pc .pcwrap .applicationsBook .pctable table tr>:last-child{width:175px}
@@ -7501,5 +7701,83 @@ body.salaryTheme #root.pc:has(#pcrail.compact){grid-template-columns:74px minmax
  #loginForm .loginField+label{margin-top:12px}
  #codeDelivery{margin:8px 0 14px}
 }
+
+/* Member details and single-field moderation */
+#root .publishedAvatar img,#root .memberAvatar img{width:100%;height:100%;border-radius:50%;display:block}
+#root .cmBlock{--cm-accent:#d2b1ff;--cm-muted:#cdbedf;--cm-red:#ff9ca9}
+#root.pc .cmBlock{padding-top:19px;border-top:1px solid #ffffff1a;--cm-muted:#b8b5cc}
+#root .cmBlock .cmTabs{display:flex;padding:4px;background:#0b041e66;border-radius:24px;margin:14px 0 4px}
+#root :is(#teamDialog,.tmPage) .cmBlock button{border:none;background:none;font-family:inherit;font-size:16px;font-weight:500;line-height:1.4;cursor:pointer;padding:0;color:inherit;display:block;text-align:left}
+#root :is(#teamDialog,.tmPage) .cmBlock .cmTabs button{flex:1;text-align:center;min-height:38px;color:var(--cm-muted);font-size:16px;font-weight:500;border-radius:22px}
+#root :is(#teamDialog,.tmPage) .cmBlock .cmTabs [aria-pressed=true]{background:#9956ee;color:white;font-weight:600}
+#root.pc #teamDialog .cmBlock .cmTabs{border-radius:10px}
+#root.pc #teamDialog .cmBlock .cmTabs button{font-size:14px;border-radius:7px;min-height:34px}
+#root.pc #teamDialog .cmBlock .cmTabs [aria-pressed=true]{background:#523c80;color:#f6f0ff}
+#root .cmRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0}
+#root .cmRow:last-child{padding-bottom:4px}
+#root .cmRow+.cmRow{border-top:1px solid #ffffff19}
+#root .cmValue{min-width:0}
+#root .cmValue>span{display:block;font-size:14px;line-height:1.4;font-weight:500;color:var(--cm-muted);margin-bottom:6px}
+#root .cmValue bdi{font-size:16px;line-height:1.45;font-weight:400;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#root .cmValue img{display:block;width:66px;height:66px;border-radius:10px}
+#root .cmValue img.roomPortrait{width:63px;height:112px;object-fit:contain}
+#root .cmFull img.roomPortrait,#root .reviewInfoDialog>img.roomPortrait{display:block;width:min(100%,34.875dvh);height:auto;max-height:none;min-width:0;margin-inline:auto;object-fit:contain}
+#root .imageChanges button:has(.roomPortrait){width:min(100%,90px);display:block;margin-inline:auto}
+#root .imageChanges img.roomPortrait{width:100%;height:auto;object-fit:contain}
+#root.pc .sideBySide img.roomPortrait{width:min(100%,27dvh);height:auto;max-height:none}
+#root.pc .recordsView .pctable button.revChange img.roomPortrait{width:45px;height:80px;object-fit:contain}
+#root [data-field=Avatar] img{border-radius:50%}
+#root .cmDefault{display:flex;align-items:center;gap:12px;color:var(--cm-muted);font-size:14px}
+#root .cmRead{position:relative;max-width:100%}
+#root .cmRead small{display:block;color:var(--cm-accent);font-size:14px;font-weight:500;margin-top:4px}
+#root .cmRead i{position:absolute;right:-4px;bottom:-2px;border-radius:50%;width:24px;height:24px;display:grid;place-items:center;background:#29174a;color:white;box-shadow:0 0 0 1px #ffffff33}
+#root :is(#teamDialog,.tmPage) .cmBlock .cmRemove{display:block;flex:none;border-radius:22px;background:#ff6c8317;border:1px solid #ff94a84d;font-size:16px;line-height:1.3;font-weight:500;color:var(--cm-red);min-height:40px;min-width:75px;text-align:center}
+#root.pc #teamDialog .cmBlock .cmRemove{border-radius:8px;font-size:14px;min-height:34px;min-width:72px}
+#root :is(#teamDialog,.tmPage) .cmBlock .cmRemove:hover{background:#ff6c8330}
+#root .cmFeedback{color:#9aeac6;font-size:14px;line-height:1.5;padding-top:10px;outline:none}
+#root .cmDialog{background:#281641;color:#fff;border:1px solid #ffffff1f;padding:20px;border-radius:20px;width:min(440px,calc(100% - 28px));margin:auto;max-height:90dvh;overflow:auto;scrollbar-width:none;box-shadow:0 22px 88px #09051066}
+#root.pc .cmDialog{background:#232137;border-radius:14px;padding:24px}
+#root .cmDialog::backdrop{background:#070313ad}
+#root .cmDialog h2{font-size:20px;font-weight:600;line-height:1.3;margin:0;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+#root .cmDialog .cmHeading{display:grid;align-items:center;grid-template-columns:40px minmax(0,1fr) 40px;column-gap:4px}
+#root .cmDialog .cmHeading h2{grid-column:2}
+#root .cmDialog .cmButtons{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#root .cmDialog button{background:#ffffff17;color:white;font-size:16px;font-weight:500;border:none;cursor:pointer;min-height:44px;border-radius:24px;padding:0 8px}
+#root .cmFull{margin-top:14px;font-size:16px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;max-height:65dvh;overflow:auto}
+#root .cmFull img{width:100%;height:auto;max-height:62dvh;object-fit:contain;display:block;border-radius:12px}
+#root .cmDialog form{display:flex;flex-direction:column;gap:16px;max-height:calc(90dvh - 52px)}
+#root .cmBody{overflow:auto;overscroll-behavior:contain;min-height:0;font-size:14px;line-height:1.5;scrollbar-width:none}
+#root #cmReason{display:block;border-radius:10px;border:1px solid #ffffff30;background:#0a031e55;margin:0;width:100%;color:white;font:400 16px/1.4 system-ui;padding:11px;resize:vertical;min-height:92px}
+#root #cmReason:focus{outline:2px solid #c394ff;outline-offset:-2px}
+#root #cmReason::placeholder{color:#bfb3cf}
+#root #cmHelp{margin-top:8px;font-size:14px;line-height:1.4;color:#d3c7e4}
+#root .cmError{margin-top:6px;color:#ff91a0}
+#root .cmButtons button{flex:1;line-height:1.25}
+#root .cmButtons button[type=submit]{background:#bc3654;font-weight:600}
+#root.pc .cmButtons button{border-radius:9px}
+#root .reviewInfoResult .moderated{background:#733958;color:#ffdeec}
+#root.pc .decision,#root .reviewInfoResult span{overflow-wrap:anywhere}
+#root :is(#teamDialog,.tmPage) .cmBlock button.cmHistory{font-size:14px;font-weight:500;color:#ddc9ff;text-decoration:underline;text-underline-offset:3px;padding:6px 0}
+#root .cmRow{scroll-margin-block:12px}
+#root .cmFeedback{overflow-wrap:anywhere}
+#root .reviewInfoFilters [role=group]{position:relative}
+@media(max-height:530px){
+ #root .cmDialog{padding:14px}
+ #root .cmDialog form{gap:10px;max-height:calc(90dvh - 32px)}
+ #root .cmDialog h2{font-size:16px}
+}
+
+
+/* A single close control for dialogs, sheets and drawers. Visibility stays with each surface. */
+body button.centerDismiss{
+ box-sizing:border-box;flex:0 0 40px;min-width:40px!important;min-height:40px!important;
+ width:40px!important;height:40px!important;padding:0!important;
+ border:0!important;border-radius:50%!important;box-shadow:none!important;
+ background:rgba(255,255,255,.09) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 5.5l9 9m-9 0 9-9' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center/20px 20px no-repeat!important;
+ cursor:pointer;transition:background-color .14s ease
+}
+@media(hover:hover){body button.centerDismiss:hover{background-color:#ffffff26!important}}
+body button.centerDismiss:active{background-color:#ffffff33!important}
+body button.centerDismiss:focus-visible{outline:2px solid #d6b6ff!important;outline-offset:2px}
 </style></body>
 </html>

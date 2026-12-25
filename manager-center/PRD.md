@@ -1,6 +1,8 @@
 # Yaloka 管理角色中心 · H5 与 PC 自适应改造 PRD
 
-[双端交互 Demo](https://hhahahani-lab.github.io/product-tutorials/manager-center/) · [管理中心独立入口](https://hhahahani-lab.github.io/product-tutorials/management-role-center.html) · [原型基线 bf60445](https://github.com/hhahahani-lab/product-tutorials/commit/bf604459898ed432c5b7ddea36c2e6f49212a469)
+[双端交互 Demo](https://hhahahani-lab.github.io/product-tutorials/manager-center/) · [管理中心独立入口](https://hhahahani-lab.github.io/product-tutorials/management-role-center.html) · [资料和谐 PRD](moderation.md)
+
+本次新增成员资料和谐，见[第 5.1.1 节](#member-moderation)和[第 8.2 节](#review-info)。
 
 ## 1. 目标与范围
 
@@ -74,22 +76,45 @@ PC 下设 **Members、Ban Records、Team Data** 三个同级菜单，各自保�
 
 按角色、UID 和状态 Normal / Banned 查询。管理角色与 Agency 名单展示成员、Level、直属上级、当前团队和状态。各类下级人数合并在 Current team 一列，点击人数进入该成员对应的下级名单，返回恢复上层查询。Host 名单展示主播、所属 Agency 和状态。
 
-行内操作仅有 **Details、Ban 或 Unban**。详情展示角色、地区及时区、加入时间、直属上级、管理路径和邀请码。Host 省略管理路径和邀请码。业绩在 Team Data 查看，团队下钻从名单发起。
+Agency 及以上同时拥有 Host 身份，BD 及以上同时拥有 Agency 身份。同一 UID 在各身份名单分别展示对应业务数据。成员列表、搜索结果和下级名单共用以下规则。
 
-Agency 及以上同时拥有 Host 身份，BD 及以上同时拥有 Agency 身份。同一 UID 在各身份名单分别展示对应业务数据，操作权限如下。
+| 成员身份 | 可查看数据 | 成员操作入口 |
+| --- | --- | --- |
+| 他人的最高角色 | 可以 | 详情、封禁或解封、封禁记录，按权限及封禁状态开放 |
+| 他人兼任的 Agency 或 Host | 可以 | 无 |
+| 登录者本人兼任的 Agency 或 Host | 可以 | 无 |
 
-| 当前行 | 查看数据 | 查看详情 | 封禁与解封 |
-| --- | --- | --- | --- |
-| 他人的最高角色 | 可以 | 可以 | 有管理权限且记录允许时可操作 |
-| 他人兼任的 Agency 或 Host | 可以 | 可以 | 仅在最高角色名单或对应有效封禁记录操作 |
-| 登录者本人兼任的 Agency 或 Host | 可以 | 不可查看 | 不可操作 |
+例如，某位 BD 同时兼任 Agency 和 Host，Manager 只能在 BD 名单对其操作。在 Agency 和 Host 名单点击该成员的头像、昵称或整行均不进入详情。下级人数仍可用于查看对应名单。
 
-例如，Manager 查看某位 BD 时，在 BD 名单可按权限封禁该成员，在 Agency、Host 名单只能查看对应身份的详情和数据。该 BD 登录后能在本人名单看到自己的 Agency 和 Host 数据，两个身份均无详情和封禁入口。
+详情展示角色、地区及时区、加入时间、直属上级、管理路径和邀请码。Host 省略管理路径和邀请码。PC 在 Members 提供 Details、Ban 或 Unban，封禁记录在独立的 Ban Records 查询。H5 在最高角色的成员卡片提供 Ban Records。
+
+<a id="member-moderation"></a>
+
+#### 5.1.1 资料和谐 Content Management
+
+管理者在 App 发现违规内容后，进入团队管理，选择该成员的最高角色，再在该名单内搜索 UID。打开成员详情即可查看该成员当前生效的个人及房间资料，支持查看大图和完整文本。
+
+仅经理（Manager）和超管（Super Admin）可和谐本人管理范围内其他成员的资料。资料审核权限与和谐权限分别判断。无和谐权限时隐藏资料管理模块。和谐仅从最高角色的成员详情发起，处理结果对该 UID 的所有身份生效。
+
+| 分类 | 资料项 | 和谐结果 |
+| --- | --- | --- |
+| Profile | 头像 Avatar | 恢复默认头像 |
+| Profile | 昵称 Nickname | 恢复系统默认昵称 |
+| Profile | 个人简介 Bio | 清空 |
+| Room | 房间封面 Room Cover | 恢复默认封面 |
+| Room | 房间名称 Room Name | 恢复默认房间名 |
+| Room | 房间公告 Announcement | 清空 |
+| Room | 房间背景 Room Background | 恢复默认背景 |
+
+1. 在成员详情核对对象和当前内容，每次选择一项。二次确认时必填和谐原因，不能全为空白。提交前须明确提示管理者，该原因会发送给被和谐的用户。已清空或已恢复默认的资料项不可重复处理。
+2. 确认时复核和谐权限、成员归属和该项当前内容。权限或归属已变化、原内容已更新或已处理时，终止本次操作并刷新，避免误处理新内容。
+3. 确认成功后立即生效，无需平台复审。仅更新选中项，保留其他资料与账号状态。按第 8.2 节记录和谐结果，并向被处理成员发送系统消息，写明操作人当时的角色、昵称和 UID、资料项、处理结果、原因及重新提交方式。消息文案见[资料和谐 PRD](moderation.md#用户通知)。
+4. 用户重新提交后沿用资料审核流程。审核通过后展示新内容，待审或拒绝期间保留和谐后的结果。新的审核记录不覆盖和谐记录。
 
 ### 5.2 封禁与 Ban Records
 
 - **封禁**　核对成员 UID 和昵称，必选原因、时长，预览起止时间或永久。选项沿用角色中心现行配置。确认后生成记录，同步该 UID 各身份的封禁状态，保留组织关系。
-- **查记录**　PC 支持按 UID、角色和 Banned / Unbanned / Expired 查询。展示成员、封禁角色、原因、时长、操作人、状态及起止时间。H5 在成员下查看当前封禁信息。
+- **查记录**　同一 UID 的记录只归入最高角色，不按兼任身份重复展示。PC 支持按 UID、角色和 Banned / Unbanned / Expired 查询。展示成员、封禁角色、原因、时长、操作人、状态及起止时间。H5 从最高角色的成员卡片查看当前封禁信息。
 - **手动解封**　成员名单和封禁记录均可发起。仅当前生效且允许本人解除的记录显示 Unban。确认时再次核对该条记录，成功后更新为 Unbanned。同一 UID 再次被封禁时，旧记录不能解除新封禁。
 - **系统封禁**　所有管理角色均无权手动解除。成员名单、详情及记录均隐藏解封操作。限时封禁到期自动解除，记录转为 Expired，永久封禁无自动到期时间。
 
@@ -163,11 +188,15 @@ PC 使用独立一级菜单，H5 从薪资模块进入。提供 USDT、Bank card
 
 待审满 24 小时自动过期。通过前复核申请人当前身份、邀请码、邀请人资格和组织关系，不能在审核时改绑上级。通过后身份和关系立即生效，更新团队与待办，分析数据按刷新周期纳入。邀请失效时须使用有效邀请码重新申请，拒绝后可重新申请。
 
+<a id="review-info"></a>
+
 ### 8.2 Review Info
 
 Profile 下分 Avatar、Nickname、Bio，Room 下分 Room Cover、Room Name、Announcement、Room Background。PC 每个类型独立页签，下方直接展示该类型审核表。H5 保留 Pending 和 History。
 
 列表展示 Member 或 Room、Before、After、状态、时间和操作。支持查看完整文本和图片大图。审核人通过或拒绝后记录结果、审核人和审核时间，拒绝原因必填，最多 200 字符。同步更新待办数量和历史记录。演示环境使用虚构身份和脱敏素材，正式审核内容仅向有权限人员展示。
+
+**和谐记录**　和谐成功后，在对应资料项的 History 新增一条 Moderated 记录。展示成员或房间、成员 UID、资料项、原内容、处理后结果、原因、操作人（角色、昵称、UID）及操作时间。图片和完整文本可回看。PC 可按 Moderated 筛选。记录只读，不计入 Pending 和待办数量，原审批记录不变。
 
 ## 9. 道具发放 Send Props
 
