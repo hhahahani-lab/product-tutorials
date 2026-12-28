@@ -49,6 +49,7 @@ h1{font-size:20px;line-height:1.4;margin:0 auto 12px;max-width:416px;font-weight
           </defs>
           <use href="#yr-lucky-reference" clip-path="url(#yr-banner-outline)"/>
         </svg>
+        <div class="yr-game-win"><i></i><div><b>Game Win</b>manager won <strong>400,000</strong></div></div>
       </div>
       <div class="yr-feed"></div>
       <div class="yr-chat">
@@ -70,7 +71,7 @@ h1{font-size:20px;line-height:1.4;margin:0 auto 12px;max-width:416px;font-weight
       <section class="yr-sheet" role="group" aria-labelledby="yr-title">
         <h2 id="yr-title">Win Effects</h2>
         <div class="yr-options">
-          <label><svg aria-hidden="true"><use href="#yr-banner"/></svg><span>Win Banners</span><input role="switch" type="checkbox" name="banners" checked></label>
+          <label><svg aria-hidden="true"><use href="#yr-banner"/></svg><span>Win Banners<small id="yr-banner-types">Lucky gifts and games</small></span><input aria-label="Win Banners" aria-describedby="yr-banner-types" role="switch" type="checkbox" name="banners" checked></label>
           <label><svg aria-hidden="true"><use href="#yr-message"/></svg><span>Win Cards</span><input role="switch" type="checkbox" name="messages" checked></label>
         </div>
         <div class="yr-existing" hidden>
@@ -80,6 +81,7 @@ h1{font-size:20px;line-height:1.4;margin:0 auto 12px;max-width:416px;font-weight
         </div>
       </section>
     </div>
+    <div class="yr-toast" role="status" aria-live="polite" aria-atomic="true"></div>
     <section class="yr-settings" aria-labelledby="room-heading" hidden>
       <header><button class="yr-return" aria-label="Back"><svg viewBox="0 0 24 24"><path d="m15 4-8 8 8 8"/></svg></button><h2 id="room-heading">Room Settings</h2></header>
       <div class="yr-list">
@@ -165,6 +167,34 @@ h1{font-size:20px;line-height:1.4;margin:0 auto 12px;max-width:416px;font-weight
   filter:drop-shadow(0 1px 4px #42120955)
 }
 #yaloka-win-settings .yr-example svg{display:block;height:auto;overflow:hidden}
+#yaloka-win-settings .yr-win[data-kind=game] > svg,
+#yaloka-win-settings .yr-win:not([data-kind=game]) .yr-game-win{display:none}
+#yaloka-win-settings .yr-game-win{
+  display:flex;align-items:center;justify-content:center;gap:2cqw;
+  border-radius:10cqw;margin:2cqw 0 0;min-height:14cqw;
+  background:linear-gradient(115deg,#492182,#673bbb 48%,#391b7b);
+  border:2px solid #ffd888;box-shadow:inset 0 0 10px #e8b0ff69,0 2px 8px #240a5947;
+  font-size:14px;line-height:1.25
+}
+#yaloka-win-settings .yr-game-win i{
+  width:10.85cqw;height:9.4cqw;background:var(--yl-host) -77.2cqw -207.05cqw/100cqw auto no-repeat;
+  clip-path:polygon(6% 25%,18% 15%,22% 3%,28% 12%,50% 12%,56% 1%,62% 11%,75% 13%,87% 22%,98% 30%,97% 44%,92% 49%,94% 70%,86% 86%,66% 94%,37% 94%,12% 87%,2% 74%,1% 44%)
+}
+#yaloka-win-settings .yr-game-win b{display:block;color:#ffe59b;font-weight:600}
+#yaloka-win-settings .yr-game-win strong{color:#ffe69a;font-weight:600}
+#yaloka-win-settings .yr-options label{ -webkit-tap-highlight-color:transparent }
+#yaloka-win-settings .yr-options small{display:block;color:#ccc9df;font-size:12px;line-height:1.4;margin-top:2px}
+#yaloka-win-settings .yr-toast{
+  position:absolute;left:50%;top:40%;translate:-50% -50%;width:max-content;max-width:88%;
+  padding:11px 16px;border-radius:14px;pointer-events:none;color:white;background:#100d1bf2;
+  font-size:14px;line-height:1.45;text-align:center;text-wrap:balance;
+  box-shadow:0 4px 16px #10091836
+}
+#yaloka-win-settings .yr-toast:empty{display:none}
+@media(max-height:440px){
+  #yaloka-win-settings .yr-toast{top:24%}
+  #yaloka-win-settings .yr-game-win{margin:0;font-size:12px;min-height:40px}
+}
 #yaloka-win-settings .yr-chat{
   position:absolute;left:3.125cqw;bottom:min(4cqw,4cqh);
   width:min(66.67cqw,94cqh);display:grid;gap:min(1.53cqw,2cqh)
@@ -521,28 +551,97 @@ for(const section of root.querySelectorAll('[data-sort]')){
  let source=null,previousScroll=0;
  const banner=find('.yr-win'),chat=find('.yr-chat'),cards=[...chat.children];
  const banners=find('[name=banners]'),messages=find('[name=messages]');
- let nextCard=0,winTimer;
- // Simulate incoming wins. Discard filtered events without changing the visible chat history.
- function incomingWin(){
+ const timedEffects=[banners,messages];
+ const duration=24*60*60*1000;
+ const until={banners:0,messages:0};
+ const toast=find('.yr-toast');
+ let expiryTimer,toastTimer;
+ function dismissToast(){
+   clearTimeout(toastTimer);
+   toast.textContent='';
+ }
+ function showOffToast(el){
+   dismissToast();
+   toast.dataset.effect=el.name;
+   const name=el===banners?'Win Banners':'Win Cards';
+   toast.textContent=name+' are off for 24 hours. Turn them back on anytime.';
+   toastTimer=setTimeout(dismissToast,3300);
+ }
+ function saveEffects(){
+   const values=Object.fromEntries(controls.map(el=>[el.name,el.checked]));
+   try{localStorage.setItem(storageKey,JSON.stringify({...values,until}))}catch{}
+ }
+ function refreshExpiry(){
+   clearTimeout(expiryTimer);
+   const now=Date.now();
+   let next=Infinity,expired=false;
+   for(const el of timedEffects){
+     const end=until[el.name];
+     if(end && end<=now){
+       until[el.name]=0;
+       expired=true;
+       if(toast.dataset.effect===el.name)dismissToast();
+     }
+     el.checked=!until[el.name];
+     if(!el.checked)next=Math.min(next,end);
+   }
+   if(!banners.checked)banner.hidden=true;
+   if(expired)saveEffects();
+   if(Number.isFinite(next))expiryTimer=setTimeout(refreshExpiry,Math.min(duration,next-now));
+ }
+ function loadEffects(){
+   let stored;
+   try{stored=JSON.parse(localStorage.getItem(storageKey))}catch{}
+   if(stored){
+     for(const el of controls)if(typeof stored[el.name]==='boolean')el.checked=stored[el.name];
+     // Older demo versions stored only a boolean. Start a single window on first load.
+     for(const el of timedEffects){
+       const end=stored.until?.[el.name];
+       until[el.name]=el.checked?0:(Number.isFinite(end)?end:Date.now()+duration);
+     }
+   }
+   refreshExpiry();
+   if(stored&&!stored.until)saveEffects();
+ }
+ loadEffects();
+ window.addEventListener('pageshow',loadEffects);
+ window.addEventListener('storage',e=>{if(e.key===storageKey)loadEffects()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadEffects()});
+ sheet.addEventListener('change',({target})=>{
+   if(timedEffects.includes(target)){
+     until[target.name]=target.checked?0:Date.now()+duration;
+     if(!target.checked)showOffToast(target);
+     else if(toast.dataset.effect===target.name)dismissToast();
+     refreshExpiry();
+   }
+   saveEffects();
+ });
+
+ let nextCard=0,winTimer,gameNext;
+ function showBanner(game){
    banner.hidden=!banners.checked;
+   banner.dataset.kind=game?'game':'gift';
+ }
+ function incomingGift(){
    const card=cards[nextCard++ % cards.length];
    if(!messages.checked)return;
    chat.append(card.cloneNode(true));
    if(chat.childElementCount>cards.length)chat.firstElementChild.remove();
  }
+ // Alternate gift and game wins. A game win has no corresponding gift card.
+ function incomingWin(){
+   refreshExpiry();
+   showBanner(gameNext);
+   if(!gameNext)incomingGift();
+   gameNext=!gameNext;
+ }
  function startRoom(){
    chat.replaceChildren();
    nextCard=0;
-   cards.forEach(incomingWin);
+   cards.forEach(incomingGift);
+   showBanner(false);
+   gameNext=true;
  }
- try{
-   const stored=JSON.parse(localStorage.getItem(storageKey));
-   for(const el of controls) if(typeof stored?.[el.name]==='boolean')el.checked=stored[el.name];
- }catch{}
- sheet.addEventListener('change',()=>{
-   if(!banners.checked)banner.hidden=true;
-   try{localStorage.setItem(storageKey,JSON.stringify(Object.fromEntries(controls.map(el=>[el.name,el.checked]))))}catch{}
- });
  // Each icon is centered on its source screenshot. Text and touch targets are laid out separately.
  const roomTools=['Room Settings','Clean Screen','Reset Values','Background','Decoration'];
  const basicTools=['Sound','Welcome','Effects','Chat Font','Share'];
@@ -623,6 +722,8 @@ for(const section of root.querySelectorAll('[data-sort]')){
 
  function render(state){
    clearInterval(winTimer);
+   dismissToast();
+   refreshExpiry();
    clearTimeout(flashTimer);
    const isEmoji=state?.page==='emoji',isSettings=state?.page==='settings';
    const opener=(isEmoji?faces:buttons).find(el=>!el.hidden&&el.closest('[data-room]').dataset.room===state?.room);
