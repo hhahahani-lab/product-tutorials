@@ -10013,6 +10013,17 @@ open();
   .ea-dialog:has([name="agencyBasis"]) .ea-block .ea-giftrow{grid-template-columns:minmax(0,1fr) 92px 36px;gap:6px}
   .ea-dialog:has([name="agencyBasis"]) .ea-fields{grid-template-columns:minmax(0,1fr)}
 }
+.ea-activity{gap:15px 20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ea-destination{margin-inline-start:10px;color:#6a7d97;font-size:12px}
+.ea-translations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px}
+.ea-translations label{color:#667891;font-size:12px;min-width:0}
+.ea-translations textarea{display:block;margin-top:5px;line-height:1.55;font-size:14px;min-height:64px}
+.ea-translations textarea[lang=ar]{font-size:16px}
+.ea-translations textarea:is([name="noteEn"],[name="noteAr"]){height:176px}
+@media(max-width:700px){
+  .ea-activity,.ea-translations{grid-template-columns:minmax(0,1fr)}
+  .ea-dialog form>.ea-formbody>.ea-fields:has(.ea-translations){grid-template-columns:minmax(0,1fr)}
+}
 </style>
 <script id="activity-config-module">
 (()=>{
@@ -10122,6 +10133,13 @@ function agencyDemo(preliminary=false){
     r.rewards=[{...reward(),recipient:'代理',amount:1000,note:'示例奖励'},
       {...reward(),recipient:'旗下主播',hostMin:1,hostMax:3,amount:100,note:'示例奖励'}];
   }
+  activity.eventGiftIds=preliminary?['90001','90002','90003','90004']:['90005','90006','90007','90008'];
+  activity.giftNoteEn='Send these gifts to support your favorite hosts.';
+  activity.giftNoteAr='أرسل هذه الهدايا لدعم مضيفيك المفضلين.';
+  activity.noteEn=preliminary?'Agency King · Qualifiers\nAgencies collect points when their hosts receive event gifts.':'Agency King · Finals\nQualified agencies compete for the highest score. The top agency and its leading hosts earn rewards.';
+  activity.noteAr=preliminary?'ملك الوكالات · التصفيات\nتجمع الوكالات النقاط عندما يتلقى مضيفوها هدايا الفعالية.':'ملك الوكالات · النهائيات\nتتنافس الوكالات المتأهلة على أعلى رصيد من النقاط. تحصل الوكالة الأولى وأفضل مضيفيها على مكافآت.';
+  r.noteEn='Your agency earns points from event gifts received by its hosts. Check the ranking to see your progress.';
+  r.noteAr='تكسب وكالتك نقاطًا من هدايا الفعالية التي يتلقاها مضيفوها. تابع ترتيب وكالتك لمعرفة تقدمها.';
   r.note=activity.note;
   activity.rules=[r];
   return activity;
@@ -10314,7 +10332,24 @@ dialog.querySelector('.ea-formbody').scrollTop=scrollTop;
 }
 dialog.querySelector('form').onsubmit=e=>{e.preventDefault();submit()};}
 function close(){dialog.close();modalKind='';draft=null;restoreFocus?.focus()}
-function activityForm(id){editing=id;draft=id?clone(activities.find(a=>a.id===id)):{id:0,name:'',status:'下架',note:'',start:'',end:'',rules:[]};show('activity',id?'编辑活动信息':'新增活动',`<div class="ea-fields">${field('活动名称',input('name',draft.name),true,true)}${field('活动状态',radios('status',draft.status,['下架','上架','灰度']),true,true)}${field('活动说明',`<textarea name="note" aria-label="活动说明">${esc(draft.note)}</textarea>`,true,true)}${field('开始时间',input('start',draft.start,'datetime-local','step="1"'),false,true)}${field('结束时间',input('end',draft.end,'datetime-local','step="1"'),false,true)}</div>`)}
+function bilingual(record,key,label,where,required=false){
+  const language=(suffix,language,dir)=>`<label>${language}<textarea name="${key+suffix}" aria-label="${label}（${language}）" lang="${suffix.toLowerCase()}" dir="${dir}">${esc(record[key+suffix])}</textarea></label>`;
+  const legacy=key==='note'&&record.note&&!record.noteEn?.trim()&&!record.noteAr?.trim()?`<small>原说明（仅供参考）　${esc(record.note)}</small>`:'';
+  return field(label+`<span class="ea-destination">${where}</span>`,`${legacy}<div class="ea-translations">${language('En','英语','ltr')}${language('Ar','阿语','rtl')}</div>`,true,required);
+}
+function activityForm(id){
+  editing=id;
+  draft=id?clone(activities.find(a=>a.id===id)):{id:0,name:'',status:'下架',start:'',end:'',rules:[]};
+  show('activity',id?'编辑活动信息':'新增活动',`<div class="ea-fields ea-activity">
+    ${field('活动名称',input('name',draft.name),false,true)}
+    ${field('活动状态',radios('status',draft.status,['下架','上架','灰度']),false,true)}
+    ${field('开始时间',input('start',draft.start,'datetime-local','step="1"'),false,true)}
+    ${field('结束时间',input('end',draft.end,'datetime-local','step="1"'),false,true)}
+    ${field('关联礼物 ID <span class="ea-destination">Event Gifts</span>',`<input type="text" name="eventGiftIds" aria-label="关联礼物 ID" placeholder="多个 ID 用逗号分隔" value="${esc((draft.eventGiftIds||[]).join(','))}">`,true)}
+    ${bilingual(draft,'giftNote','礼物说明','Event Gifts 整组共用')}
+    ${bilingual(draft,'note','活动说明','Rule 弹窗',true)}
+  </div>`);
+}
 function prepareAB(r){if(r.template==='A'&&!Array.isArray(r.giftTasks))r.giftTasks=[{id:r.giftIds||'',quantity:r.quantity||1,rewards:clone(r.rewards||[])}];if(r.template==='B'&&!Array.isArray(r.spendTiers))r.spendTiers=[{threshold:r.threshold||1,rewards:clone(r.rewards||[])}];return r;}
 const rewardGroupKeys={A:'giftTasks',B:'spendTiers',F:'tiers',G:'rechargeTiers'};
 const isGrouped=r=>Object.hasOwn(rewardGroupKeys,r.template);
@@ -10536,7 +10571,7 @@ function renderRule(){
   const templateOptions=Object.entries(templates).filter(([key])=>!editing||r.template==='H'||key!=='H');
   const heading=field('规则名称',input('name',r.name),false,true)
     +field('模板',select('template',r.template,templateOptions,copyingRule||(!!editing&&r.template==='H')),false,true);
-  const note=field('规则说明',`<textarea name="note" aria-label="规则说明">${esc(r.note)}</textarea>`,true);
+  const note=bilingual(r,'note','规则说明','对应玩法内展示');
   if(r.template==='H'){
     show('rule',title,`<div class="ea-fields">${heading}${agencyFields(r)}${copyingRule?copiedRewardPreview(r):''}${note}</div>`);
     return;
@@ -10619,8 +10654,19 @@ if(r.template==='H'){
   }
 }
 for(const p of r.rewards){if(isRelation(r)&&p.type==='无奖励')return '亲密关系榜不支持无奖励';if(r.mode==='随机'&&!int(p.weight))return '权重须为正整数';if(r.template==='D'&&(!int(p.min)||!int(p.max)||+p.min>+p.max))return '请填写正确的名次范围，Min 不可大于 Max';const error=relationshipError(r,p);if(error)return error;if(amountAward(p)&&!int(p.amount))return p.type+'须为正整数';if(p.type==='VIP'&&!int(p.level))return 'VIP等级须为正整数';if(assetAward(p)&&!int(p.resource))return '请填写有效的奖励 ID';if(awardDays(p)&&!int(p.days))return '奖励时长须为正整数'}return ''}
-function submit(){collect();if(modalKind==='rule'&&draft.template==='D'&&!isRelation(draft)&&draft.metric==='按礼物个数'){draft.includeOtherGifts=false;draft.countGiftIds??=draft.groups.map(g=>g.ids).join(',');}if(modalKind==='rule'&&draft.template==='B'&&draft.spendTiers?.length===1)draft.threshold=draft.spendTiers[0].threshold;if(modalKind==='rule'&&draft.template==='A'&&draft.giftTasks?.length===1){draft.giftIds=draft.giftTasks[0].id;draft.quantity=draft.giftTasks[0].quantity;}if(modalKind==='rule'&&!canDailyLoop(draft))draft.dailyLoop=false;if(modalKind==='rule'){prepareE(draft);if(draft.template==='G')draft.audience='全部用户';}if(modalKind==='rule'&&isPairTask(draft)){draft.direction='收送双向';draft.audience='全部用户';}if(draft?.template==='D'&&!isRelation(draft)&&modalKind==='rule')draft.giftScopeVersion=2;let error='';if(modalKind==='activity'){if(!draft.name.trim())error='请填写活动名称';else if(!draft.note.trim())error='请填写活动说明';else if(!draft.start||!draft.end||draft.start>=draft.end)error='结束时间须晚于开始时间';
+function hasActivityDescription(a){
+  if(a.noteEn.trim()||a.noteAr.trim())return true;
+  const original=activities.find(item=>item.id===editing);
+  return original?.note?.trim()&&!original.noteEn?.trim()&&!original.noteAr?.trim();
+}
+function submit(){collect();if(modalKind==='rule'&&draft.template==='D'&&!isRelation(draft)&&draft.metric==='按礼物个数'){draft.includeOtherGifts=false;draft.countGiftIds??=draft.groups.map(g=>g.ids).join(',');}if(modalKind==='rule'&&draft.template==='B'&&draft.spendTiers?.length===1)draft.threshold=draft.spendTiers[0].threshold;if(modalKind==='rule'&&draft.template==='A'&&draft.giftTasks?.length===1){draft.giftIds=draft.giftTasks[0].id;draft.quantity=draft.giftTasks[0].quantity;}if(modalKind==='rule'&&!canDailyLoop(draft))draft.dailyLoop=false;if(modalKind==='rule'){prepareE(draft);if(draft.template==='G')draft.audience='全部用户';}if(modalKind==='rule'&&isPairTask(draft)){draft.direction='收送双向';draft.audience='全部用户';}if(draft?.template==='D'&&!isRelation(draft)&&modalKind==='rule')draft.giftScopeVersion=2;let error='';if(modalKind==='activity'){if(!draft.name.trim())error='请填写活动名称';else if(!hasActivityDescription(draft))error='请填写活动说明';else if(!draft.start||!draft.end||draft.start>=draft.end)error='结束时间须晚于开始时间';
 else if(editing)error=agencyScheduleError(draft);
+if(!error){
+  const ids=draft.eventGiftIds.trim();
+  if(ids)error=giftError(ids);
+  if(error)dialog.querySelector('[name="eventGiftIds"]').focus();
+  else draft.eventGiftIds=giftList(ids);
+}
 }else if(modalKind==='rule'){error=ruleError(draft)||checkAwardScope(draft);if(!error&&copyingRule&&!isGrouped(draft)&&draft.rewards.length)error=prizeError(draft);}else if(modalKind==='rewards'){if(isGrouped(draft)){for(const [i,g] of rewardGroups(draft).entries()){const er=prizeError({...draft,rewards:g.rewards});if(er){error=`${draft.template==='A'?'礼物组':'档位'} ${i+1}：${er}`;activeRewardGroup=i;renderRewards();dialog.querySelector(`[data-reward-section="${i}"]`)?.scrollIntoView({block:'center',behavior:'smooth'});break}}}else error=prizeError(draft)}if(error){dialog.querySelector('.ea-error').textContent=error;toast(error);return}
 if(modalKind==='delete'&&activities.some(a=>a.rules.some(r=>referencesRule(r,current,editing)))){
   dialog.querySelector('.ea-error').textContent='该榜单已被其他代理榜关联，请先解除关联';return;
@@ -10636,7 +10682,7 @@ section.addEventListener('click',action);dialog.addEventListener('click',action)
 dialog.addEventListener('change',e=>{if(!draft||renderingDialog)return;let oldTemplate=draft.template;const oldRankType=draft.rankType||'个人榜';
 collect();
 if(e.target.name==='template'&&(draft.template==='H'||oldTemplate==='H')){
-  const {name,note,template}=draft;
+  const {name,note,noteEn,noteAr,template}=draft;
   draft.template=oldTemplate;
   if(template==='H'){
     otherDraft=draft;
@@ -10646,7 +10692,7 @@ if(e.target.name==='template'&&(draft.template==='H'||oldTemplate==='H')){
     draft=otherDraft||baseRule();
   }
   oldTemplate=draft.template;
-  Object.assign(draft,{name,note,template});
+  Object.assign(draft,{name,note,noteEn,noteAr,template});
   if(template==='H'||oldTemplate===template){renderRule();return}
 }
 if(modalKind==='rewards'&&draft.template==='H'&&e.target.dataset.key==='recipient'){

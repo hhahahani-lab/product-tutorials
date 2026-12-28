@@ -1,5 +1,7 @@
 # 活动模板
 
+- [活动管理优化 PRD](PRD-activity-management.md) · [活动配置列表](../admin/index.html#/event/award)
+
 - [模板 H：代理榜单 PRD](PRD-H-agency.md) · [斋月资格赛](../admin/index.html#/event/award/agency-source) · [斋月正赛](../admin/index.html#/event/award/agency)
 
 - [模板 A／B：多组配置调整](PRD-AB-groups.md)
