@@ -1,0 +1,96 @@
+/* Scoped to the game menu and reports in the shared admin shell. */
+#h5-nav {color:#58729a;font-size:14px;font-weight:650;width:100%}
+#h5-nav summary {display:flex;align-items:center;cursor:pointer;min-height:42px;list-style:none;padding:0 12px;border-radius:9px}
+#h5-nav summary::-webkit-details-marker {display:none}
+#h5-nav summary::after {content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg);margin-left:auto}
+#h5-nav details[open]>summary::after,#h5-nav[open]>summary::after {transform:rotate(45deg)}
+#h5-nav summary:hover,#h5-nav summary:focus-visible {background:#e7f0ff}
+#h5-nav:has(.active)>summary {color:var(--blue)}
+#h5-nav>button,#h5-nav details summary {padding-left:23px;height:38px;min-height:38px;font-weight:550}
+#h5-nav details button {padding-left:38px;font-size:13px;font-weight:500;height:35px;min-height:35px}
+.sidebar .nav:has(#h5-nav) {scrollbar-width:none}
+.h5-admin {color:#303945;font-size:14px;line-height:1.5;font-variant-numeric:tabular-nums}
+.h5-admin * {box-sizing:border-box}
+.h5-admin button,.h5-admin select,.h5-admin input {font:inherit;color:inherit;background:white;box-shadow:none;border:1px solid #d9dfe8;border-radius:4px;height:32px;padding:0 10px;min-width:0}
+.h5-admin button,.h5-admin select {cursor:pointer}
+.h5-admin :is(button,input,select):focus-visible,#h5-nav :focus-visible {outline:2px solid #408fff;outline-offset:1px}
+.h5-admin input::placeholder,.h5-admin select:has(option[value=""]:checked) {color:#989fab}
+.h5-admin option {color:#374151}
+.h5-admin .hg-box,.h5-admin .hg-summary:not(:empty) {background:white;box-shadow:0 2px 9px #213f6311;border:1px solid #e2e8f0;border-radius:8px;padding:14px;margin-bottom:12px}
+.h5-admin form {display:flex;flex-wrap:wrap;align-items:center;gap:17px 20px}
+.h5-admin form.hg-box {padding:16px 14px 28px}
+.h5-admin form label {display:flex;align-items:center;gap:12px;margin:0;color:#565d68;font-weight:400}
+.h5-admin form label>span {min-width:56px;text-align:right}
+.h5-admin form :is(input,select) {width:196px}
+.h5-admin form input[type=datetime-local] {width:232px;font-size:13px;padding:0 6px}
+.h5-admin .hg-buttons,.h5-admin footer {display:flex;gap:12px;align-items:center}
+.h5-admin .hg-buttons button,.h5-admin .hg-confirm {display:inline-flex;align-items:center;gap:6px;background:#328af0;color:white;border:0;padding:0 13px}
+.h5-admin .hg-buttons [data-op=reset] {background:#5cb839}
+.h5-admin .hg-buttons [data-op=export] {background:#e6a23c}
+.h5-admin .hg-buttons button:hover,.h5-admin .hg-confirm:hover {filter:brightness(.95)}
+.h5-admin .hg-buttons i {width:12px;height:12px;border:1.4px solid;border-radius:50%;position:relative;margin-right:2px}
+.h5-admin .hg-buttons i:after {position:absolute;content:"";width:5px;border-top:1.4px solid;transform:rotate(45deg);right:-4px;bottom:-2px}
+.h5-admin .hg-summary {display:flex;align-items:center;flex-wrap:wrap;gap:16px 40px;color:#667388}
+.h5-admin .hg-summary b {display:block;font-size:20px;color:#203452;font-weight:600;margin-top:3px}
+.h5-admin .hg-scroll {overflow:auto;scrollbar-width:none;max-width:100%;overscroll-behavior-x:contain}
+.h5-admin table {background:white;color:#303540;border-collapse:collapse;width:100%;font-size:14px;line-height:23px}
+.h5-admin th,.h5-admin td {padding:9px 12px;border:1px solid #e6eaf0;text-align:center;white-space:nowrap;vertical-align:middle}
+.h5-admin th {padding-block:8px;background:#f5f7fa;font-weight:600}
+.h5-admin tbody tr:hover {background:#f5f8fd}
+.h5-admin .hg-info {display:flex;align-items:center;gap:6px;text-align:left}
+.h5-admin .hg-info>span {display:grid;place-items:center;border-radius:7px;width:34px;height:34px;font-size:22px;color:white;background:linear-gradient(145deg,#ffffff28,transparent 78%),var(--tile)}
+.h5-admin .hg-user>span {border-radius:50%;font-size:16px}
+.h5-admin table:has([role=switch]) th:nth-child(2) {width:24%}
+.h5-admin [role=switch] {vertical-align:middle;display:inline-block;background:#c4cbd5;width:40px;border-radius:12px;height:20px;padding:2px;border:none}
+.h5-admin [role=switch]:before {display:block;content:"";border-radius:50%;width:16px;height:16px;background:white}
+.h5-admin [aria-checked=true] {background:#409eff}
+.h5-admin [aria-checked=true]:before {transform:translateX(20px)}
+.h5-admin .hg-link {color:#2787ec;background:none;padding:0;border:0;font-weight:500}
+.h5-admin .hg-link:hover {color:#165eb8}
+.h5-admin .hg-empty {height:170px;color:#8995a7}
+.h5-admin .hg-pages {display:flex;justify-content:flex-end;gap:7px;align-items:center;flex-wrap:wrap;margin:16px 0 2px;color:#596376}
+.h5-admin .hg-pages button {padding:0 6px;min-width:30px;border:none;font-weight:600}
+.h5-admin .hg-pages button:hover,.h5-admin [aria-current=page] {color:#2787ec;background:#eff6ff}
+.h5-admin .hg-pages button:disabled {color:#bac6d6;cursor:default}
+.h5-admin .hg-pages input {width:57px;text-align:center;padding:0 3px}
+.h5-dialog {width:min(780px,92vw);max-height:88dvh;border:none;padding:20px 22px 24px;border-radius:9px;box-shadow:0 12px 48px #162c482b;scrollbar-width:none;margin:auto;background:white}
+.h5-dialog::backdrop {background:rgba(14,27,44,.43)}
+.h5-dialog.hg-small {width:min(425px,92vw)}
+.h5-dialog header {display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;font-size:17px}
+.h5-dialog header button {border:0;font-size:23px;color:#8694aa}
+.h5-dialog footer {justify-content:flex-end;margin-top:26px}
+@media(max-width:760px){
+  body:has(#h5-nav) .sidebar .nav {max-height:235px;display:block;overflow:auto}
+  #h5-nav .navBtn {width:100%}
+  .h5-admin form label {width:100%;justify-content:space-between}
+  .h5-admin form :is(input,select),.h5-admin form input[type=datetime-local] {width:min(230px,64%)}
+  .h5-admin form label>span {text-align:left;min-width:0}
+  .h5-admin .hg-box {padding:10px}
+  .h5-admin .hg-pages {font-size:12px;gap:4px}
+  .h5-admin .hg-pages button {min-width:24px}
+}
+.h5-admin .hg-path {display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;margin:0 0 15px;color:#607796;font-size:14px}
+.h5-admin .hg-path strong {font-size:16px;color:#203452}
+.h5-admin .hg-path i {font-style:normal;color:#a7b5ca}
+@media(max-width:760px) {
+  body:has(#view-h5-games.active) .topbar #businessClock time {min-width:68px;word-break:keep-all}
+}
+.h5-admin .hg-actions tr>:last-child {position:sticky;right:0;background:#fff;box-shadow:inset 1px 0 #e6eaf0}
+.h5-admin .hg-actions thead tr>:last-child {background:#f5f7fa}
+.h5-admin .hg-actions tbody tr:hover>:last-child {background:#f5f8fd}
+.h5-admin .hg-actions tr>.hg-empty {position:static;box-shadow:none}
+.h5-dialog .hg-detail .hg-scroll {max-height:calc(88dvh - 166px)}
+.h5-dialog .hg-detail thead {position:sticky;top:0;z-index:1}
+.h5-admin .hg-pages label {white-space:nowrap}
+@media(max-width:1100px) {
+  .h5-admin .hg-actions :is(td,th):last-child:not(.hg-empty) {box-shadow:-5px 0 9px -6px #34578166,inset 1px 0 #e6eaf0}
+}
+@media(max-width:760px) {
+  body:has(#view-h5-games.active) .topbar #businessClock time {min-width:76px;max-width:76px}
+  .h5-admin .hg-actions :is(th,td) {padding-inline:7px;font-size:13px}
+  .h5-admin .hg-actions .hg-info>div {white-space:normal;min-width:98px;max-width:116px;overflow-wrap:anywhere}
+  .h5-admin table.hg-actions:has([role=switch]) th:nth-child(2) {width:62px}
+  .h5-admin .hg-actions .hg-link {height:auto;white-space:normal;width:65px;line-height:1.4}
+}
+.h5-admin .hg-path a {color:#2674cc;text-decoration:none}
+.h5-admin .hg-path a:hover {text-decoration:underline}
