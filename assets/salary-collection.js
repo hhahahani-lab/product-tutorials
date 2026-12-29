@@ -110,9 +110,9 @@ window.collectionUI = (() => {
   }
   function rejectionNote(bill) {
     if (bill.splitReturn) {
-      return '<div class="billRejectionReason" role="status"><b>Agency payout returned</b><span>Choose another payment method for your agency payout. Separate host payouts are unaffected.</span></div>';
+      return '<div class="billRejectionReason" role="status"><b>Agency payout returned</b><span>This account can’t receive your agency payout. Choose another payment method and confirm again. Separate host payouts are unaffected.</span></div>';
     }
-    if (bill.ownReturned && bill.status===1) {
+    if (bill.ownReturned && (bill.status ?? bill.settlement)===1) {
       return `<div class="billRejectionReason" role="status"><b>Salary Bill Returned</b><span>${salaryDemo.ownReturn}</span></div>`;
     }
     return bill.rejectionReason ? `<p class="billRejectionReason"><b>Rejection reason</b><span>${escape(bill.rejectionReason)}</span></p>` : '';

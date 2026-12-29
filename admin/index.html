@@ -1747,7 +1747,7 @@ function drillAgencyToHosts(uid){
 function setSettlementTab(tab){state.settlementQueueStatus=null;state.settlementTab=tab;const period=document.getElementById('settlementPeriod');if(period)period.style.display='';syncTabs('settlementTabs','settlement',tab);renderSettlement()}
 function syncSettlementFilterVisibility(){const role=document.getElementById('settlementManagementRole');if(role)role.style.display=(!state.settlementQueueStatus&&state.settlementTab==='management')?'':'none';}
 document.querySelectorAll('#settlementTabs .tabBtn').forEach(b=>b.onclick=()=>setSettlementTab(b.dataset.settlement));
-function rejectReasonCell(v){const text=(!v||v==='—')?'—':v;return text==='—'?'<span class="muted">—</span>':`<div class="rejectReasonCell" title="${String(text).replace(/"/g,'&quot;')}">${text}</div>`}
+function rejectReasonCell(v){const text=(!v||v==='—')?'—':String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');return text==='—'?'<span class="muted">—</span>':`<div class="rejectReasonCell" title="${String(text).replace(/"/g,'&quot;')}">${text}</div>`}
 function paymentAddressCell(type,x){
  const addr=x.payAddress||'—';
  return `<div class="paymentAddressCell"><b>${addr}</b><button class="paymentDetailLink" onclick="openPaymentDetails('${type}','${x.uid}')">查看详情</button></div>`;
@@ -6877,7 +6877,7 @@ body:not([data-business-view="HQ"]) #ctBackendAddBtn,body:not([data-business-vie
   function normalizeConfiguredMethod(v){if(v==='薪资转金币')return PERSONAL_ACCOUNT;if(v==='币商充值')return COIN_TRADER;return ['USDT','银行','电子钱包',PERSONAL_ACCOUNT,'Coins',COIN_TRADER,'My Coin Trader Account'].includes(v)?(v==='Coins'?PERSONAL_ACCOUNT:v):'USDT'}
   function personalAddress(x){return `个人 UID ${x.uid||x.agencyUid||'—'}`}
   function normalizeBillRow(x){
-    if(!x)return;x.payType=normalizeConfiguredMethod(x.payType);x.configuredPayType=x.payType;
+    if(!x || x.monthlyId)return;x.payType=normalizeConfiguredMethod(x.payType);x.configuredPayType=x.payType;
     if(x.payType===PERSONAL_ACCOUNT){x.payAddress=personalAddress(x);x.paymentDetails={'收款方式':PERSONAL_ACCOUNT,'个人 UID':String(x.uid||x.agencyUid||'—'),'说明':'发放至本人消费金币余额'}}
   }
   function normalizeAllPayments(){
@@ -7645,6 +7645,33 @@ renderSettlement();
  // Explicit historical demo records, not percentages of this week's salary.
  const historical=[[38,42,45],[65,70,75],[100,110,120],[160,170,180],[210,220,230]];
  const months={};let activeMonth='2026-08';
+ // Keep the current management-center cycle distinct from the historical examples.
+ const linkedMonth='2026-10';
+ const linkedRows=months[linkedMonth]=[];
+ function syncManagementBills(select) {
+  if(!window.salaryDemo?.readMonthly)return;
+  for(const source of Object.values(salaryDemo.readMonthly())){
+   const existing=linkedRows.find(x=>x.monthlyId===source.monthlyId);
+   if(existing && source.revision===existing.revision){
+    const next={...source};
+    for(const field of Object.keys(existing)){
+     if(!['weeks','calc','payType','country'].includes(field))next[field]=existing[field];
+    }
+    if(JSON.stringify(next)!==JSON.stringify(source) && salaryDemo.saveMonthly(next))existing.revision=next.revision;
+    continue;
+   }
+   const row={...source, country:source.country || managementSettlement.find(x=>String(x.uid)===source.uid)?.country || '—', weeks:source.weeklyEntries.length, calc:source.weeklyTotal, payType:source.configuredPayType};
+   if(existing)Object.assign(existing,row);
+   else linkedRows.push(row);
+  }
+  if(!linkedRows.length || state.settlementTab!=='managementMonthly' || state.settlementQueueStatus || !select)return;
+  if(![...select.options].some(o=>o.value===linkedMonth)){
+   select.add(new Option('2026-10 · 09/28 – 10/25',linkedMonth),0);
+   select.value=linkedMonth;
+  }
+  if(select.value===linkedMonth && activeMonth===linkedMonth && managementMonthlySettlement.length!==linkedRows.length)
+   managementMonthlySettlement.splice(0,managementMonthlySettlement.length,...linkedRows);
+ }
  managementWeeklySettlement.forEach(w=>{w.period='2026-W34';w.finance=w.weekFinance==='Pending Finance Review'?'Pending Finance Review':'Ready to Publish';w.weekFinance=w.finance;w.bill='—';w.payout='—';w.rejectReason='';});
  managementMonthlySettlement.forEach((m,i)=>{
   const w=managementWeeklySettlement.find(w=>w.uid===m.uid),values=historical[i%historical.length];
@@ -7672,6 +7699,7 @@ renderSettlement();
  const syncPeriods=syncSettlementPeriodOptions;syncSettlementPeriodOptions=function(){syncPeriods();if(state.settlementTab==='managementWeekly'){const el=document.getElementById('settlementPeriod');if(el)el.innerHTML='<option value="2026-W34">2026-W34 · 8月17日 - 8月23日 · UTC+5</option>';}};
  const render=renderSettlement;renderSettlement=function(){
  const select=document.getElementById('settlementPeriod');
+ syncManagementBills(select);
  if(state.settlementTab==='managementMonthly'&&!state.settlementQueueStatus){const value=select?.value;if(months[value]&&activeMonth!==value){activeMonth=value;managementMonthlySettlement.splice(0,managementMonthlySettlement.length,...months[value]);}}
  syncMonthly();render();
  };
@@ -8311,7 +8339,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     if(actualMethod(x)===CT && !traderValid(x)){
       autoReturnForTrader(type,x);
       renderSettlement();updatePendingCounters();
-      return toast(x.configuredPayType==='My Coin Trader Account' ? '币商资格失效，账单已退回，请收款人重新选择收款方式' : 'Coin Trader 校验失败，账单已自动退回');
+      return toast(x.configuredPayType==='My Coin Trader Account' ? '收款账户无法接收薪资，已退回并通知收款人重选收款方式' : 'Coin Trader 校验失败，账单已自动退回');
     }
 
     openModal('发放金币',
@@ -8758,7 +8786,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     if(actual(x)===CT && !traderValid(x)){
       autoReturn(type,x);
       renderSettlement(); updatePendingCounters();
-      return toast(x.configuredPayType==='My Coin Trader Account' ? '币商资格失效，账单已退回，请收款人重新选择收款方式' : 'Coin Trader 校验失败，账单已自动退回');
+      return toast(x.configuredPayType==='My Coin Trader Account' ? '收款账户无法接收薪资，已退回并通知收款人重选收款方式' : 'Coin Trader 校验失败，账单已自动退回');
     }
 
     if(lowAgent(type,x)){
@@ -8783,7 +8811,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
       '确认发放',
       ()=>{
         if(!window.canIssueCoinBill(type,x)) return toast('当前账单不满足发放金币条件');
-        if(!traderValid(x)){autoReturn(type,x);closeModal();renderSettlement();updatePendingCounters();return toast('币商账户已失效，账单已退回')}
+        if(!traderValid(x)){autoReturn(type,x);closeModal();renderSettlement();updatePendingCounters();return toast(x.configuredPayType===salaryDemo.ownMethod ? '收款账户无法接收薪资，已退回并通知收款人重选收款方式' : '币商账户已失效，账单已退回')}
         completeNormal(type,x);closeModal();renderSettlement();updatePendingCounters();toast('金币已发放')
       }
     );
@@ -9907,7 +9935,7 @@ document.querySelectorAll('.ctModeSelect').forEach(el=>el.addEventListener('chan
 window.ctDepositEligible=x=>{
   if ((x?.configuredPayType??x?.payType)==='My Coin Trader Account') {
     const uid=String(x.uid);
-    return x.final>=5 && salaryDemo.ownActive(uid) && x.paymentDetails?.['Coin Trader ID']===uid && x.payAddress?.endsWith('ID '+uid);
+    return x.final>=5 && salaryDemo.ownActive(uid) && x.paymentDetails?.['Coin Trader ID']===uid && (x.payAddress==='ID '+uid || x.payAddress?.endsWith(' · ID '+uid));
   }
   if(x?.coinTraderAvailable===false)return false;const d=x?.paymentDetails||{},id=d['Coin Trader ID']||String(x?.payAddress||'').match(/ID\s*([A-Za-z0-9_-]+)/i)?.[1];const t=trader(id);return !!t&&t.status==='Active'&&t.depositState==='enabled';};
 window.__ctDeposit={config,logs,events,action,eligible:window.ctDepositEligible,render:refresh};
@@ -10007,8 +10035,8 @@ open();
 </script>
 
 <link rel="stylesheet" href="host-salary-collection.css?v=20261106">
-<script src="../assets/salary-demo-store.js?v=own-trader-v1"></script>
-<script src="host-salary-collection.js?v=own-trader-v1"></script>
+<script src="../assets/salary-demo-store.js?v=own-trader-v2"></script>
+<script src="host-salary-collection.js?v=own-trader-v2"></script>
 
 <style id="activity-config-style">
 #view-activityConfig{color:var(--text,#26344b)}

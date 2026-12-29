@@ -20,3 +20,7 @@
 选择和确认时校验本人币商资格，资格失效期间不可选择本人充值。
 
 发放时再次校验，若本人币商资格失效或币商 UID 与收款人 UID 不一致，仅退回该笔款项，按现有账单退回流程通知收款人重新选择收款方式并确认，不影响其他款项的正常发放。
+
+> **Salary Bill Returned**
+>
+> This account can’t receive your salary. Choose another payment method and confirm the bill again.

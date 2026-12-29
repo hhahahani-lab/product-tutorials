@@ -337,7 +337,7 @@
       if (!failed.length) return false;
       for (const {bill,rows} of failed) {
         const item=rows.find(item=>item.method===OWN);
-        returnPart(bill,item,'本人币商资格失效或账户不匹配，请重新选择收款方式');
+        returnPart(bill,item,'收款账户无法接收薪资，请重新选择收款方式');
       }
       for (const entry of failed) {
         entry.rows=entry.rows.filter(item=>item.method!==OWN);
@@ -346,7 +346,7 @@
       selections=selections.filter(entry=>entry.rows.length);
       closeModal();renderSettlement();updatePendingCounters();
       if (document.getElementById('drawerBack').classList.contains('show')) hcPayoutDetails(failed[0].bill.uid,activeDetailKind);
-      toast('币商账户无法接收薪资，已退回对应款项并通知收款人重选');
+      toast('收款账户无法接收薪资，已退回并通知收款人重选收款方式');
       return !selections.length;
     };
     if (returnInactiveOwners()) return;
@@ -585,6 +585,10 @@
     return result;
   };
   renderSettlement();
+  if (location.hash==='#/settlement/management-monthly') {
+    goView('settlement');
+    setSettlementTab('managementMonthly');
+  }
   if (location.hash==='#/settlement/own-trader') {
     goView('settlement');
     setSettlementTab('agencyWeekly');

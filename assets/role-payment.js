@@ -38,7 +38,7 @@
   editor.innerHTML = '<section class="onlinePaymentPage" role="dialog" aria-modal="true" aria-labelledby="onlineEditorTitle"><header class="onlinePaymentNav"><button type="button" class="onlinePaymentBack" aria-label="Back to payment methods" onclick="hidePaymentInfo()">‹</button><h2 id="onlineEditorTitle"></h2></header><form id="onlinePaymentForm" class="onlinePaymentBody" novalidate></form><footer class="onlinePaymentActions"><button type="button" onclick="hidePaymentInfo()">Cancel</button><button type="submit" form="onlinePaymentForm" class="onlineSave">Save</button></footer></section>';
   editor.onclick = null;
   const icon = method => method === own ? '<span class="onlineMethodIcon ownInventory" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7M20 13h-5a2 2 0 0 0 0 4h5"/></svg></span>' : method === 'Agency' ? '<span class="onlineMethodIcon agency"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>' : method === 'USDT' ? '<span class="onlineMethodIcon">₮</span>' : method === 'Coins' ? '<span class="onlineMethodIcon coins">★</span>' : method === 'EPAY' ? '<span class="onlineMethodIcon epay">EPay</span>' : method === 'Coin Trader Top-up' ? '<span class="onlineMethodIcon trader">💰</span>' : '<span class="onlineMethodIcon bank">▤</span>';
-  const summary = (method,p) => method === own ? 'UID ' + uid() : method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
+  const summary = (method,p) => method === own ? 'ID ' + uid() : method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
   preferredPaymentMethod = () => methods.find(m => profiles()[m]?.configured && profiles()[m].preferred) || null;
   renderPaymentMethodList = () => {
     document.getElementById('paymentMethodList').innerHTML = methods.map((method, index) => {
@@ -62,7 +62,7 @@
           aria-label="${actionLabel}" aria-pressed="${!!profile.preferred}"
           ${profile.configured ? '' : 'disabled'} onclick="payoutUI.star(${index})">${profile.preferred ? '★' : '☆'}</button>
         ${(isAgency || method === own) ? '' : '<span class="onlineChevron" aria-hidden="true">›</span>'}
-      </div>${method===own ? `<p class="inventoryNotice">${salaryDemo.ownNotice}</p>` : ''}`;
+      </div>`;
     }).join('');
   };
   const refreshSummary = (sync=true) => {

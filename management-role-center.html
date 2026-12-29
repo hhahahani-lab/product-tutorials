@@ -1101,7 +1101,7 @@ window.collectionUI = (() => {
   }
   function billVersion(bill) {
     return JSON.stringify({
-      revision: bill.linkedUid ? salaryDemo.read()[bill.linkedUid]?.revision : bill.revision,
+      revision: bill.monthlyId ? salaryDemo.readMonthly()[bill.monthlyId]?.revision : bill.linkedUid ? salaryDemo.read()[bill.linkedUid]?.revision : bill.revision,
       total: bill.total,
       shouldPay: bill.shouldPay,
       agentAdjustment: bill.agentAdjustment,
@@ -1150,9 +1150,9 @@ window.collectionUI = (() => {
   }
   function rejectionNote(bill) {
     if (bill.splitReturn) {
-      return '<div class="billRejectionReason" role="status"><b>Agency payout returned</b><span>Choose another payment method for your agency payout. Separate host payouts are unaffected.</span></div>';
+      return '<div class="billRejectionReason" role="status"><b>Agency payout returned</b><span>This account can’t receive your agency payout. Choose another payment method and confirm again. Separate host payouts are unaffected.</span></div>';
     }
-    if (bill.ownReturned && bill.status===1) {
+    if (bill.ownReturned && (bill.status ?? bill.settlement)===1) {
       return `<div class="billRejectionReason" role="status"><b>Salary Bill Returned</b><span>${salaryDemo.ownReturn}</span></div>`;
     }
     return bill.rejectionReason ? `<p class="billRejectionReason"><b>Rejection reason</b><span>${escape(bill.rejectionReason)}</span></p>` : '';
@@ -1283,7 +1283,7 @@ window.salaryDemo = (() => {
   // The owner account is independent of eligibility to collect other users' pay.
   const ownMethod = 'My Coin Trader Account';
   const ownNotice = 'We’ll check your Coin Trader status at payout. If your account is inactive, we’ll return the bill so you can choose another payment method.';
-  const ownReturn = 'Your Coin Trader account was ineligible at payout. Choose another payment method and confirm the bill again.';
+  const ownReturn = 'This account can’t receive your salary. Choose another payment method and confirm the bill again.';
   const initialStates = {'10032846':'Active','530088':'Active','520044':'Suspended','540001':'Active','319014':'Active'};
   // Demo eligibility belongs to the trader, independent of bill and payment status.
   const stateKey = 'salary-trader-state-v1:';
@@ -1321,6 +1321,20 @@ window.salaryDemo = (() => {
     bills[bill.uid] = {...candidate,revision:(previous?.revision || 0) + 1};
     pcMemory.setItem(key,JSON.stringify(bills));
     window.dispatchEvent(new Event('salary-demo-change'));
+  }
+  // Management bills have their own payment lifecycle, independent of agency bills.
+  const monthlyKey = 'salary-management-monthly-v1';
+  function readMonthly() {
+    try { return JSON.parse(pcMemory.getItem(monthlyKey) || '{}'); } catch { return {}; }
+  }
+  function saveMonthly(row) {
+    const rows = readMonthly();
+    const previous = rows[row.monthlyId];
+    if ((previous?.revision || 0) !== (row.revision || 0)) return false;
+    rows[row.monthlyId] = {...row, revision:(row.revision || 0) + 1};
+    pcMemory.setItem(monthlyKey, JSON.stringify(rows));
+    row.revision = rows[row.monthlyId].revision;
+    return true;
   }
   const initial = read();
   for (const [uid,start,end,salary,review] of [
@@ -1417,6 +1431,16 @@ window.salaryDemo = (() => {
     write(bill);
   }
   function configureAgency(ownerUid,account) {
+    // Only pending, unreturned bills follow changes to the preferred account.
+    for (const row of Object.values(readMonthly())) {
+      if (row.uid!==String(ownerUid) || row.finance!=='Published' || row.bill!=='Pending Confirmation' || row.paymentReturned) continue;
+      const method=account?.method || '—', payee=account?.payee || '—';
+      if (method!==row.configuredPayType || payee!==row.payAddress) {
+        row.configuredPayType=method;
+        row.payAddress=payee;
+        saveMonthly(row);
+      }
+    }
     if(!account)return;
     Object.values(read()).filter(bill=>bill.ownerUid===String(ownerUid)&&bill.review==='Pending Confirmation'&&bill.finance==='Published').forEach(bill=>{
       bill.method=account.method;
@@ -1434,8 +1458,8 @@ window.salaryDemo = (() => {
       write(bill);
     });
   }
-  window.addEventListener('storage',event=>{if(event.key===key)window.dispatchEvent(new Event('salary-demo-change'));});
-  return {key,read,write,ownNotice,ownReturn,ownMethod,ownActive,traderStates,salaryRate,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
+  window.addEventListener('storage',event=>{if(event.key===key || event.key===monthlyKey)window.dispatchEvent(new Event('salary-demo-change'));});
+  return {key,read,write,readMonthly,saveMonthly,ownNotice,ownReturn,ownMethod,ownActive,traderStates,salaryRate,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
 })();
 </script>
 </head>
@@ -2964,7 +2988,31 @@ function financeBills() {
       };
     });
   }
-  return financeRoleBills[role];
+  const bills = financeRoleBills[role];
+  const current = bills[0];
+  const owner = demoConfig();
+  const monthlyId = owner.id + ':' + current.end;
+  let row = salaryDemo.readMonthly()[monthlyId];
+  if (!row) {
+    const selected = window.payoutUI?.selectedAccount();
+    row = {
+      monthlyId, uid:String(owner.id), name:owner.name, role, period:current.start+' – '+current.end,
+      weeklyEntries:current.weeks.map(w=>({period:w.start+' – '+w.end,
+        final:Math.round((w.commission+w.basic+w.adj)*100)/100, finance:'Ready to Publish'})),
+      weeklyTotal:current.subtotal, adj:current.adj, final:current.total,
+      finance:'Published', bill:'Pending Confirmation', payout:'Unpaid',
+      configuredPayType:selected?.method || '—', payAddress:selected?.payee || '—'
+    };
+    salaryDemo.saveMonthly(row);
+  }
+  if (current.revision !== row.revision) {
+    Object.assign(current, {monthlyId, ownerUid:row.uid, revision:row.revision,
+      settlement:row.payout==='Paid' ? 4 : row.bill==='Confirmed' ? 2 : row.bill==='Rejected' ? 3 : 1,
+      published:row.finance==='Published', adj:row.adj, total:row.final, method:row.configuredPayType,
+      payee:row.payAddress, ownReturned:!!row.paymentReturned && row.configuredPayType===salaryDemo.ownMethod,
+      rejectionReason:row.rejectReason || ''});
+  }
+  return bills;
 }
 
 function financeDetail(base, adjustment, reason, final, label = 'Original Salary', adjustmentLabel = 'Adjustment', showBase = true) {
@@ -3000,7 +3048,7 @@ managerSalaryBillsMarkup = function () {
       <button class="salaryAction" onclick="openWeeklySalary('${bill.start}','${bill.end}')">View Weekly Salary Bill ›</button>
       ${bill.settlement === 1 ? `<div class="sourceBillActions">
         <button class="rejectBill" onclick="rejectManagerBill(${bill.id})">Reject</button>
-        <button class="confirmBill" onclick="confirmManagerBill(${bill.id})">Confirm</button></div>` : ''}
+        <button class="confirmBill" onclick="confirmManagerBill(${bill.id})">${bill.ownReturned && payment.method==='—'?'Reselect':'Confirm'}</button></div>` : ''}
 
     </article>`;
   }).join('');
@@ -3023,7 +3071,20 @@ function rejectManagerBill(id) {
 updateManagerBill = function (id, status) {
   const bill = financeBills().find(item => item.id === id);
   if (!bill || bill.settlement !== 1) return;
-  bill.settlement = status;
+  const row = salaryDemo.readMonthly()[bill.monthlyId];
+  if (!row || row.revision !== bill.revision || row.bill !== 'Pending Confirmation' || row.finance !== 'Published') {
+    render(); toast('Bill information changed. Please review the bill again.'); return;
+  }
+  const traderId = bill.payee?.match(/^ID (\d+)$/)?.[1];
+  Object.assign(row, {
+    bill:status===2 ? 'Confirmed' : 'Rejected', finance:status===2 ? 'Published' : 'Ready to Publish',
+    configuredPayType:bill.method, payAddress:bill.payee,
+    rejectReason:status===3 ? bill.rejectionReason : '', paymentReturned:false,
+    paymentReturnReasons:[], paymentMessage:null, coinTraderReturnReason:'',
+    paymentDetails:traderId ? {'Coin Trader ID':traderId,
+      'Coin Trader Nickname':bill.method===salaryDemo.ownMethod ? row.name : salaryDemo.traders[traderId]?.name} : {}
+  });
+  if (!salaryDemo.saveMonthly(row)) { render(); toast('Bill information changed. Please try again.'); return; }
   render();
   toast(status === 2 ? 'Bill confirmed' : 'Bill rejected');
 };
@@ -3724,7 +3785,7 @@ body.salaryTheme #dataConfirmOverlay .payActions #dataConfirmAction[data-action=
     paymentNavButton.textContent=desktop?'':'‹';
   };
   const icon = method => method === own ? '<span class="onlineMethodIcon ownInventory" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7M20 13h-5a2 2 0 0 0 0 4h5"/></svg></span>' : method === 'Agency' ? '<span class="onlineMethodIcon agency"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>' : method === 'USDT' ? '<span class="onlineMethodIcon">₮</span>' : method === 'Coins' ? '<span class="onlineMethodIcon coins">★</span>' : method === 'EPAY' ? '<span class="onlineMethodIcon epay">EPay</span>' : method === 'Coin Trader Top-up' ? '<span class="onlineMethodIcon trader">💰</span>' : '<span class="onlineMethodIcon bank">▤</span>';
-  const summary = (method,p) => method === own ? 'UID ' + uid() : method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
+  const summary = (method,p) => method === own ? (desktopPayments() ? 'UID ' : 'ID ') + uid() : method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
   preferredPaymentMethod = () => methods.find(m => profiles()[m]?.configured && profiles()[m].preferred) || null;
   renderPaymentMethodList = () => {
     document.getElementById('paymentMethodList').innerHTML = methods.map((method, index) => {
@@ -3748,7 +3809,7 @@ body.salaryTheme #dataConfirmOverlay .payActions #dataConfirmAction[data-action=
           aria-label="${actionLabel}" aria-pressed="${!!profile.preferred}"
           ${profile.configured ? '' : 'disabled'} onclick="payoutUI.star(${index})">${profile.preferred ? '★' : '☆'}</button>
         ${(isAgency || method === own) ? '' : '<span class="onlineChevron" aria-hidden="true">›</span>'}
-      </div>${method===own ? `<p class="inventoryNotice">${salaryDemo.ownNotice}</p>` : ''}`;
+      </div>`;
     }).join('');
   };
   const refreshSummary = (sync=true) => {
@@ -6250,7 +6311,7 @@ function paymentMethods(){
    const edit=method===salaryDemo.ownMethod?'':`<button type="button" class="pclink" data-payment-edit="${index}" onclick="payoutUI.edit(${index})">${configured?'Edit':'Set up'}</button>`;
    const prefer=configured?`<button type="button" class="pclink" data-payment-prefer="${index}" onclick="payoutUI.star(${index})">${preferred?'Remove preference':'Set as preferred'}</button>`:'';
    return `<tr><td><div class="paymentName"><strong>${esc(method)}</strong>${preferred?chip('Preferred'):''}</div></td>
-    <td>${account?esc(account):'<span class="unsetMethod">Not set</span>'}${method===salaryDemo.ownMethod?`<div class="inventoryNotice">${salaryDemo.ownNotice}</div>`:''}</td>
+    <td>${account?esc(account):'<span class="unsetMethod">Not set</span>'}</td>
     <td>${readOnly?'—':`<div class="pcactions">${edit}${prefer}</div>`}</td></tr>`
  });
  return `<div class="pcbox paymentBook">${table(['Payment method','Account','Actions'],rows)}${page.pager}</div>`
@@ -7528,7 +7589,6 @@ body.salaryTheme #root.pc:has(#pcrail.compact){grid-template-columns:74px minmax
 #root.pc .paymentBook th:last-child{width:clamp(230px,24vw,380px)}
 #root.pc .paymentBook table td{height:64px;overflow-wrap:anywhere;white-space:normal}
 #root.pc .paymentBook .paymentName{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
-#root.pc .paymentBook .inventoryNotice{margin:6px 0;line-height:1.5;font-size:12px;color:var(--sub)}
 #root.pc .paymentBook .unsetMethod{color:var(--sub)}
 #root.pc .paymentBook .pcactions{justify-content:flex-start;gap:20px;white-space:nowrap}
 #root.pc .paymentBook .pcactions .pclink{font-size:14px;min-height:32px}
@@ -7860,7 +7920,6 @@ body button.centerDismiss{
 body button.centerDismiss:active{background-color:#ffffff33!important}
 body button.centerDismiss:focus-visible{outline:2px solid #d6b6ff!important;outline-offset:2px}
 </style><style>
-.onlineMethodList .inventoryNotice {margin:-2px 4px 0;color:#dfcee9;line-height:1.5;font-size:12px}
 .onlineMethodIcon.ownInventory {background:linear-gradient(135deg,#ad81ff,#7048dc);color:white}
 #paymentMethodSheet .onlinePaymentPanel {overscroll-behavior:contain;scrollbar-width:none}
 #paymentMethodSheet .onlineMethodName {overflow-wrap:anywhere}

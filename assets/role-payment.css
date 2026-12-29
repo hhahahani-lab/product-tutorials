@@ -85,7 +85,6 @@ body.salaryTheme #dataConfirmOverlay .payActions #dataConfirmAction[data-action=
 
 .onlineMethodIcon.agency { background:#408af7; }
 
-.onlineMethodList .inventoryNotice {margin:-2px 4px 0;color:#dfcee9;line-height:1.5;font-size:12px}
 .onlineMethodIcon.ownInventory {background:linear-gradient(135deg,#ad81ff,#7048dc);color:white}
 #paymentMethodSheet .onlinePaymentPanel {overscroll-behavior:contain;scrollbar-width:none}
 #paymentMethodSheet .onlineMethodName {overflow-wrap:anywhere}

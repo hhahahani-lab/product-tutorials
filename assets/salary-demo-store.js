@@ -4,7 +4,7 @@ window.salaryDemo = (() => {
   // The owner account is independent of eligibility to collect other users' pay.
   const ownMethod = 'My Coin Trader Account';
   const ownNotice = 'We’ll check your Coin Trader status at payout. If your account is inactive, we’ll return the bill so you can choose another payment method.';
-  const ownReturn = 'Your Coin Trader account was ineligible at payout. Choose another payment method and confirm the bill again.';
+  const ownReturn = 'This account can’t receive your salary. Choose another payment method and confirm the bill again.';
   const initialStates = {'10032846':'Active','530088':'Active','520044':'Suspended','540001':'Active','319014':'Active'};
   // Demo eligibility belongs to the trader, independent of bill and payment status.
   const stateKey = 'salary-trader-state-v1:';
@@ -42,6 +42,20 @@ window.salaryDemo = (() => {
     bills[bill.uid] = {...candidate,revision:(previous?.revision || 0) + 1};
     localStorage.setItem(key,JSON.stringify(bills));
     window.dispatchEvent(new Event('salary-demo-change'));
+  }
+  // Management bills have their own payment lifecycle, independent of agency bills.
+  const monthlyKey = 'salary-management-monthly-v1';
+  function readMonthly() {
+    try { return JSON.parse(localStorage.getItem(monthlyKey) || '{}'); } catch { return {}; }
+  }
+  function saveMonthly(row) {
+    const rows = readMonthly();
+    const previous = rows[row.monthlyId];
+    if ((previous?.revision || 0) !== (row.revision || 0)) return false;
+    rows[row.monthlyId] = {...row, revision:(row.revision || 0) + 1};
+    localStorage.setItem(monthlyKey, JSON.stringify(rows));
+    row.revision = rows[row.monthlyId].revision;
+    return true;
   }
   const initial = read();
   for (const [uid,start,end,salary,review] of [
@@ -138,6 +152,16 @@ window.salaryDemo = (() => {
     write(bill);
   }
   function configureAgency(ownerUid,account) {
+    // Only pending, unreturned bills follow changes to the preferred account.
+    for (const row of Object.values(readMonthly())) {
+      if (row.uid!==String(ownerUid) || row.finance!=='Published' || row.bill!=='Pending Confirmation' || row.paymentReturned) continue;
+      const method=account?.method || '—', payee=account?.payee || '—';
+      if (method!==row.configuredPayType || payee!==row.payAddress) {
+        row.configuredPayType=method;
+        row.payAddress=payee;
+        saveMonthly(row);
+      }
+    }
     if(!account)return;
     Object.values(read()).filter(bill=>bill.ownerUid===String(ownerUid)&&bill.review==='Pending Confirmation'&&bill.finance==='Published').forEach(bill=>{
       bill.method=account.method;
@@ -155,6 +179,6 @@ window.salaryDemo = (() => {
       write(bill);
     });
   }
-  window.addEventListener('storage',event=>{if(event.key===key)window.dispatchEvent(new Event('salary-demo-change'));});
-  return {key,read,write,ownNotice,ownReturn,ownMethod,ownActive,traderStates,salaryRate,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
+  window.addEventListener('storage',event=>{if(event.key===key || event.key===monthlyKey)window.dispatchEvent(new Event('salary-demo-change'));});
+  return {key,read,write,readMonthly,saveMonthly,ownNotice,ownReturn,ownMethod,ownActive,traderStates,salaryRate,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
 })();
