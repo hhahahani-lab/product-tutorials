@@ -1974,7 +1974,7 @@ function completeReviewInfo(id, result, reason = '') {
 
   const displayTime = new Date(Date.now() + 5 * 3600000).toISOString().slice(0,19).replace('T',' ');
   Object.assign(entry,{result, reason, reviewer:'Me', reviewed:displayTime});
-  if(entry.replacement)PC.content.reviewed(entry);
+  if(entry.replacement||entry.category==='Profile')PC.content.reviewed(entry);
   render();
   document.querySelector('.reviewInfoPage').scrollTop = scrollTop;
   toast(result === 'Approved' ? 'Review approved.' : 'Review rejected.');
@@ -5014,7 +5014,8 @@ const Content=(()=>{
      const n=Number(m.uid)%4;
      const data={Avatar:['bloom','orbit','dusk','note'][n],Nickname:m.name,
        Bio:'I collect vinyl records and share a new artist every Friday. Tell me which songs you would like to hear next.',
-       Cover:'karaoke-cover','Room Name':m.name+'’s Lounge',
+       Cover:['9104','980001'].includes(m.uid)?null:'karaoke-cover',
+       'Room Name':['9104','980001','9259'].includes(m.uid)?null:m.name+'’s Lounge',
        Announcement:'Welcome to the room! Request a song in the chat and join us on the mic. Our weekend sessions start at 8 PM.',
        Background:'background'};
      const fallback=defaults(m.uid);
@@ -5022,6 +5023,9 @@ const Content=(()=>{
    }
    return profiles.get(m.uid)
  }
+ // Only an unset room field follows the profile. Reset stores an explicit room value.
+ const follows={'Room Name':'Nickname',Cover:'Avatar'};
+ const effective=(data,t)=>data[t].value===null&&follows[t]?data[follows[t]]:data[t];
  const display=m=>profiles.get(m.uid)?.Nickname.value??m.name;
  const avatar=m=>reviewInfoImage(get(m).Avatar.value,'');
  const photo=m=>'<span class="pcav publishedAvatar">'+avatar(m)+'</span>';
@@ -5033,14 +5037,14 @@ const Content=(()=>{
    const data=get(m);
    const tabs=Object.keys(reviewInfoItems).map(k=>`<button type="button" data-ctab="${k}" aria-pressed="${tab===k}">${k}</button>`).join('');
    const rows=reviewInfoItems[tab].map(t=>{
-     const field=data[t],label=titleOf(t),img=imageTypes.includes(t);
+     const field=effective(data,t),reset=data[t].reset,label=titleOf(t),img=imageTypes.includes(t);
      return `<div class="cmRow" data-field="${t}">
        <div class="cmValue"><span>${label}</span>
-        ${field.reset?`<div class="cmDefault">${img?value(t,field.value)+'Default':value(t,field.value)}</div>`:
+        ${reset?`<div class="cmDefault">${img?value(t,field.value)+'Default':value(t,field.value)}</div>`:
           `<button type="button" class="cmRead" aria-label="Preview ${label}">${value(t,field.value)}${img?'<i>'+ic('search',14)+'</i>':field.value.length>68?'<small>View full text</small>':''}</button>`}
-        ${message&&changed===t?`<div class="cmFeedback" role="status" tabindex="-1">${esc(message)}${field.reset?'<button type="button" class="cmHistory">View history</button>':''}</div>`:''}
+        ${message&&changed===t?`<div class="cmFeedback" role="status" tabindex="-1">${esc(message)}${reset?'<button type="button" class="cmHistory">View history</button>':''}</div>`:''}
        </div>
-       ${field.reset?'':`<button type="button" class="cmRemove" aria-label="${cleared(t)?'Clear':'Reset'} ${label}">${cleared(t)?'Clear':'Reset'}</button>`}
+       ${reset?'':`<button type="button" class="cmRemove" aria-label="${cleared(t)?'Clear':'Reset'} ${label}">${cleared(t)?'Clear':'Reset'}</button>`}
        </div>`
    }).join('');
    return `<article class="tmCard cmBlock" data-uid="${m.uid}">
@@ -5072,7 +5076,7 @@ const Content=(()=>{
    if(!get(m)[t].reset)open(m,t,b.classList.contains('cmRead'))
  });
  function open(m,t,preview,draft=''){
-   const field=get(m)[t],label=titleOf(t),verb=cleared(t)?'Clear':'Reset';
+   const field=effective(get(m),t),label=titleOf(t),verb=cleared(t)?'Clear':'Reset';
    const dlg=document.createElement('dialog');
    dlg.className='cmDialog';dlg.setAttribute('aria-labelledby','cmTitle');
    dlg.innerHTML=preview?
@@ -5099,7 +5103,7 @@ const Content=(()=>{
        const reason=editor.value.trim();
        if(!reason){error.hidden=false;editor.setAttribute('aria-invalid','true');editor.focus();return}
        dlg.close();
-       if(operator!==demoConfig().id||!canManage(m)||m!==selected()||get(m)[t]!==field){
+       if(operator!==demoConfig().id||!canManage(m)||m!==selected()||effective(get(m),t)!==field){
          refresh(m,t,'Content or access changed. Check the latest details.');return
        }
        const after=defaults(m.uid)[t],now=when();
@@ -5117,7 +5121,7 @@ const Content=(()=>{
  }
  function record(m,t,before,after){
    const img=imageTypes.includes(t);
-   return {id:nextId++,category:group(t),type:t,name:group(t)==='Room'?get(m)['Room Name'].value:display(m),userId:m.uid,
+   return {id:nextId++,category:group(t),type:t,name:group(t)==='Room'?effective(get(m),'Room Name').value:display(m),userId:m.uid,
       ...(img?{beforeImage:before,afterImage:after}:{before:before||'Empty',after:after||'Empty'})}
  }
  function refresh(m,t,message){
@@ -5151,7 +5155,7 @@ const Content=(()=>{
    if(!tab||!canManage(m))return;
    root.querySelector('.cmBlock').outerHTML=section(m,tab);
    root.querySelector('.tmDetails,#teamDialog[open]').scrollTop=top||0;
-   if(modal&&modal.uid===m.uid&&get(m)[modal.t]===modal.field&&modal.operator===demoConfig().id){
+   if(modal&&modal.uid===m.uid&&effective(get(m),modal.t)===modal.field&&modal.operator===demoConfig().id){
      root.querySelector('[data-field="'+modal.t+'"] '+(modal.preview?'.cmRead':'.cmRemove'))?.focus({preventScroll:true});
      open(m,modal.t,modal.preview,modal.draft)
    }
@@ -5178,9 +5182,12 @@ const Content=(()=>{
  }
  function reviewed(entry){
    const n=notifications.find(x=>x.pending===entry);
-   if(!n)return;
-   if(entry.result==='Approved')profiles.get(entry.userId)[entry.type]={value:entry.afterImage||entry.after,reset:false};
-   n.pending=null
+   if(n)n.pending=null;
+   if(entry.result!=='Approved')return;
+   const uid=String(entry.userId);
+   const member=Team.pool().find(m=>m.uid===uid);
+   const data=n?profiles.get(uid):member&&get(member);
+   if(data)data[entry.type]={value:entry.afterImage||entry.after,reset:false}
  }
  return {section,display,avatar,photo,save,restore,allowed,inbox,resubmit,reviewed}
 })();
