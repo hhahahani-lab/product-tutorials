@@ -56,7 +56,6 @@
     ],
     banner:samples.map(([title,pos,status,art],i)=>{
       const r=base('banner',i,title,status);r.position=[positions[pos]];r.audience=audiences[i<3?0:i%4];
-      r.category=[2,4,5,8,10].includes(i)?'user':'platform';
       if(i===2)r.notice='关闭';
       if(i===1)r.position.push('动态');
       if(art)r.images[pos===2?'2-0':'0-0']=art;
@@ -463,7 +462,7 @@
       kind:'categories',code:c.id==='user'?1:2,weight:data.categories.length-i,enabled:true,
       created:'2026-12-28T10:00:00',updated:'2026-12-28T10:00:00',...c
     })).sort(byWeight);
-    // Old demo rows have no category. Apply the preview fallback in memory.
+    // Existing banners default to Platform. Preserve categories already chosen by operators.
     for(const r of data.banner)if(!data.categories.some(c=>c.id===r.category))r.category='platform';
     route();
   });
