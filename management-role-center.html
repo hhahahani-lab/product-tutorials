@@ -5005,7 +5005,7 @@ const Content=(()=>{
    const t=b.closest('.cmRow').dataset.field;
    if(b.classList.contains('cmHistory')){
      Object.assign(reviewInfoView,{category:group(t),item:t,status:'History'});
-     ws.reviewStatus='Moderated';ws.mobileReviewChanged=false;ws.reviewQuery=m.uid;
+     ws.reviewStatus='Moderated';ws.reviewQuery=m.uid;
      paging('reviewInfo',t).pageNo=1;delete ws.scroll.reviewInfo;go('reviewInfo');return
    }
    if(!get(m)[t].reset)open(m,t,b.classList.contains('cmRead'))
@@ -5113,7 +5113,7 @@ const Content=(()=>{
    Object.assign(entry,{submitted:when(),replacement:true});
    note.pending=entry;reviewInfoEntries.unshift(entry);
    Object.assign(reviewInfoView,{category,item:t,status:'Pending'});
-   ws.reviewStatus='Pending';ws.mobileReviewChanged=false;ws.reviewQuery='';paging('reviewInfo',t).pageNo=1;delete ws.scroll.reviewInfo;go('reviewInfo')
+   ws.reviewStatus='Pending';ws.reviewQuery='';paging('reviewInfo',t).pageNo=1;delete ws.scroll.reviewInfo;go('reviewInfo')
  }
  function reviewed(entry){
    const n=notifications.find(x=>x.pending===entry);
@@ -6046,22 +6046,23 @@ function agencyRows(){
 
  return tableHtml+page.pager
 }
+const reviewResults=['Approved','Rejected','Moderated'];
 const desk={
  matchesMobileReview(x){
-  return matchesUid(x.userId,ws.reviewQuery)&&(ws.mobileReviewChanged||!['Approved','Rejected','Moderated'].includes(ws.reviewStatus)||ws.reviewStatus===x.result)
+  return matchesUid(x.userId,ws.reviewQuery)&&(!reviewResults.includes(ws.reviewStatus)||ws.reviewStatus===x.result)
  },
  matchesApplication(x){return matchesUid(x.uid,ws.appQuery)},
  mobileFilters(info){
   const filters=info?['reviewQuery','reviewStatus']:['appQuery'];
   return filters.map(k=>{
    const v=ws[k],status=k==='reviewStatus';
-   if(!v||status&&(ws.mobileReviewChanged||!['Approved','Rejected','Moderated'].includes(v)))return '';
+   if(!v||status&&!reviewResults.includes(v))return '';
    return `<button class="activeMobileFilter" aria-label="Clear ${esc(v)}" onclick="PC.desk.clearMobileFilter('${k}')">${status?'':'UID '}${esc(v)} ×</button>`
   }).join('')
  },
- clearMobileFilter(k){ws[k]=k==='reviewStatus'?'History':'';paging().pageNo=1;draw()},
- resetAnalysisPage(){paging().pageNo=1},mobileReviewStatus(){ws.mobileReviewChanged=true},savePosition,toggleTeamMenu,toggleRail(){railChoice=!root.querySelector('#pcrail').classList.contains('compact');rail()},comparison,resetLine,setMetric,searchRecipient,chooseProp,changeScope:setAnalysisTab,billDetails,reviewTab,inspect,switchTeam,query,pageTo,
- change(k,v){paging().pageNo=1;ws[k]=v;if(k==='reviewStatus')reviewInfoView.status=['Approved','Rejected','Moderated','History'].includes(v)?'History':'Pending';draw()},
+ clearMobileFilter(k){ws[k]=k==='reviewStatus'?'All statuses':'';paging().pageNo=1;draw()},
+ resetAnalysisPage(){paging().pageNo=1},mobileReviewStatus(){ws.reviewStatus=reviewInfoView.status==='Pending'?'Pending':'All statuses';paging().pageNo=1},savePosition,toggleTeamMenu,toggleRail(){railChoice=!root.querySelector('#pcrail').classList.contains('compact');rail()},comparison,resetLine,setMetric,searchRecipient,chooseProp,changeScope:setAnalysisTab,billDetails,reviewTab,inspect,switchTeam,query,pageTo,
+ change(k,v){paging().pageNo=1;ws[k]=v;if(k==='reviewStatus')reviewInfoView.status=reviewResults.includes(v)?'History':'Pending';draw()},
  clear(){clearTeam();draw()},
  drill,up,
  sort(bills,metric,button){
@@ -6150,7 +6151,7 @@ function reviewDesk(){
  return [t,`${t==='Cover'?'Room Cover':t==='Background'?'Room Background':t}${n?`<span aria-label="${n} pending">${n}</span>`:''}`]
  });
  const q=ws.reviewQuery.toLowerCase().trim(),status=ws.reviewStatus;
- const rows=reviewInfoEntries.filter(x=>x.type===item&&matchesUid(x.userId,q)&&(status==='All statuses'||status==='History'&&x.result||status===(x.result||'Pending'))).sort((a,b)=>Number(!!a.result)-Number(!!b.result)||b.submitted.localeCompare(a.submitted));
+ const rows=reviewInfoEntries.filter(x=>x.type===item&&matchesUid(x.userId,q)&&(status==='All statuses'||status===(x.result||'Pending'))).sort((a,b)=>Number(!!a.result)-Number(!!b.result)||b.submitted.localeCompare(a.submitted));
  function change(x,k){
   const img=x[k+'Image'],v=x[k];
   if(!img&&!v)return '—';
@@ -6160,7 +6161,7 @@ function reviewDesk(){
  const page=listPage(rows);
  return `<section class="reviewInfoPage recordsView ${['Avatar','Cover','Background'].includes(item)?'imageReviews':'textReviews'}">
  ${tabs(menu,item,k=>`PC.desk.reviewTab('${k}')`,'pctabs typeBar')}
- <div class="pcbox"><div class="filterLine">${customInput('reviewQuery','Search UID',ws.reviewQuery)}${choose('reviewStatus',['All statuses','Pending','Approved','Rejected','Moderated','History'],status,'Review status')}${resetControl()}<span class="filterCount">UTC+5</span></div>
+ <div class="pcbox"><div class="filterLine">${customInput('reviewQuery','Search UID',ws.reviewQuery)}${choose('reviewStatus',['All statuses','Pending',...reviewResults],status,'Review status')}${resetControl()}<span class="filterCount">UTC+5</span></div>
  ${table([category==='Room'?'Room':'Member','Before','After','Status','Submitted / moderated','Actions / Review details'],page.items.map(x=>`<tr data-rid="${x.id}"><td>${person(x,'UID '+x.userId)}</td><td>${change(x,'before')}</td><td>${change(x,'after')}</td><td>${chip(x.result||'Pending',!x.result?'wait':['Rejected','Moderated'].includes(x.result)?'bad':'')}</td><td>${recordStamp(x.submitted)}</td><td>${x.result?history(x):`<div class="revActions"><button class="pclink approve" onclick="completeReviewInfo(${x.id},'Approved')">Approve</button><button class="pclink danger" onclick="openReviewInfoDialog(${x.id},'reject')">Reject</button></div>`}</td></tr>`))}${page.pager}</div>
  <div class="pcnative"><dialog class="reviewInfoDialog" id="reviewInfoDialog" aria-labelledby="reviewInfoDialogTitle"></dialog></div></section>`
 }
@@ -6265,7 +6266,6 @@ function draw(){
 const k=current(),desktop=wide.matches;
 if(ws?.role!==state.demoRole)resetDesk();
 if(isTeamList(k))activateTeamList(k);
-if(k==='reviewInfo'&&desktop&&ws.mobileReviewChanged){ws.reviewStatus=reviewInfoView.status;ws.mobileReviewChanged=false}
 if(k==='reviewApply'){
  if(desktop){state.reviewApplyStatus=ws.appState;state.reviewApplyType=ws.appType}
  else {ws.appState=state.reviewApplyStatus;ws.appType=state.reviewApplyType}
@@ -6339,9 +6339,6 @@ function handleSize(){
  const draft=reviewActive?.querySelector('#reviewInfoReason');
  const draftId=draft?.closest('form')?.getAttribute('onsubmit').match(/event,(\d+)/)?.[1];
  const draftValue=draft?.value;
- if(wide.matches&&ws.mobileReviewChanged){
-   ws.reviewStatus=reviewInfoView.status;ws.mobileReviewChanged=false
- }
  const mobileActive=document.querySelector('#benefitsDialog[open]');
  const benefitModal=mobileActive?.innerHTML;
  const activeGuide=board?.querySelector('.benefitGuide');

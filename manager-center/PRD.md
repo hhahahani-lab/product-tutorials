@@ -102,14 +102,16 @@ Agency 及以上同时拥有 Host 身份，BD 及以上同时拥有 Agency 身�
 | Profile | 昵称 Nickname | 恢复系统默认昵称 |
 | Profile | 个人简介 Bio | 清空 |
 | Room | 房间封面 Room Cover | 恢复默认封面 |
-| Room | 房间名称 Room Name | 恢复默认房间名 |
+| Room | 房间名称 Room Name | 重置为 `Room {UID}`，其中 `{UID}` 为房主 UID |
 | Room | 房间公告 Announcement | 清空 |
-| Room | 房间背景 Room Background | 恢复默认背景 |
+| Room | 房间背景 Room Background | 恢复默认背景，同时禁用当前违规的自定义背景 |
+
+**自定义房间背景**　仅禁用用户上传的违规自定义背景，平台提供的系统背景和装扮背景不在禁用范围内。违规背景从该用户的可选图库中移除，不能再次选用。和谐记录保留原图供追溯。重新上传的背景须审核通过后才可使用。
 
 1. 在成员详情核对对象和当前内容，每次选择一项。二次确认时必填和谐原因，不能全为空白。提交前须明确提示管理者，该原因会发送给被和谐的用户。已清空或已恢复默认的资料项不可重复处理。
 2. 确认时复核和谐权限、成员归属和该项当前内容。权限或归属已变化、原内容已更新或已处理时，终止本次操作并刷新，避免误处理新内容。
 3. 确认成功后立即生效，无需平台复审。仅更新选中项，保留其他资料与账号状态。按第 8.2 节记录和谐结果，并向被处理成员发送系统消息，写明操作人当时的角色、昵称和 UID、资料项、处理结果、原因及重新提交方式。消息文案见[资料和谐 PRD](moderation.md#用户通知)。
-4. 用户重新提交后沿用资料审核流程。审核通过后展示新内容，待审或拒绝期间保留和谐后的结果。新的审核记录不覆盖和谐记录。
+4. 和谐仅处理当前生效的资料，与待审核申请相互独立。即使待审内容与被和谐内容相同，原申请也继续审核，待办数量不因和谐改变。已有待审申请和用户后续提交的申请均沿用原审核流程。审核通过后展示获批内容，待审或拒绝时不改变当前生效内容。
 
 ### 5.2 封禁与 Ban Records
 
@@ -192,11 +194,11 @@ PC 使用独立一级菜单，H5 从薪资模块进入。提供 USDT、Bank card
 
 ### 8.2 Review Info
 
-Profile 下分 Avatar、Nickname、Bio，Room 下分 Room Cover、Room Name、Announcement、Room Background。PC 每个类型独立页签，下方直接展示该类型审核表。H5 保留 Pending 和 History。
+Profile 下分 Avatar、Nickname、Bio，Room 下分 Room Cover、Room Name、Announcement、Room Background。PC 按资料类型分别展示审核表，状态筛选仅提供 All statuses、Pending、Approved、Rejected、Moderated。H5 保留 Pending 和 History 两个页签，History 汇总 Approved、Rejected 和 Moderated。
 
 列表展示 Member 或 Room、Before、After、状态、时间和操作。支持查看完整文本和图片大图。审核人通过或拒绝后记录结果、审核人和审核时间，拒绝原因必填，最多 200 字符。同步更新待办数量和历史记录。演示环境使用虚构身份和脱敏素材，正式审核内容仅向有权限人员展示。
 
-**和谐记录**　和谐成功后，在对应资料项的 History 新增一条 Moderated 记录。展示成员或房间、成员 UID、资料项、原内容、处理后结果、原因、操作人（角色、昵称、UID）及操作时间。图片和完整文本可回看。PC 可按 Moderated 筛选。记录只读，不计入 Pending 和待办数量，原审批记录不变。
+**和谐记录**　每次和谐成功后，在对应资料项下单独新增一条 Moderated 记录，与原审批记录统一查询。展示成员或房间、成员 UID、资料项、原内容、处理后结果、原因、操作人（角色、昵称、UID）及操作时间。图片和完整文本可回看。记录只读，不计入 Pending 和待办数量，原审批记录不变。是否独立建表由研发确定。
 
 ## 9. 道具发放 Send Props
 
