@@ -22,7 +22,7 @@
 | | 昵称 Nickname | Reset | 恢复系统默认昵称 |
 | | 个人简介 Bio | Clear | 清空简介 |
 | 房间资料 Room | 房间封面 Room Cover | Reset | 恢复默认封面 |
-| | 房间名称 Room Name | Reset | 重置为 `Room {UID}`，其中 `{UID}` 为房主 UID |
+| | 房间名称 Room Name | Reset | 沿用后台和谐规则，重置为 `User{UID}`，其中 `{UID}` 为房主 UID，前缀与 UID 之间不加空格 |
 | | 房间公告 Announcement | Clear | 清空公告 |
 | | 房间背景 Room Background | Reset | 恢复默认背景，同时禁用当前违规的自定义背景 |
 

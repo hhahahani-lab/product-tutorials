@@ -4947,7 +4947,7 @@ const Content=(()=>{
  const allowed=()=>['Manager','Super Admin'].includes(state.demoRole);
  const canManage=m=>m&&allowed()&&Team.primary(m)&&Team.pool().includes(m);
  let nextId=10000,dialogState;
- const defaults=uid=>({Avatar:'profile',Nickname:'User'+uid,Bio:'',Cover:'room','Room Name':'Room '+uid,Announcement:'',Background:'default-bg'});
+ const defaults=uid=>({Avatar:'profile',Nickname:'User'+uid,Bio:'',Cover:'room','Room Name':'User'+uid,Announcement:'',Background:'default-bg'});
  function get(m){
    if(!profiles.has(m.uid)){
      const n=Number(m.uid)%4;

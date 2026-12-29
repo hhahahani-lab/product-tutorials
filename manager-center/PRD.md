@@ -102,7 +102,7 @@ Agency 及以上同时拥有 Host 身份，BD 及以上同时拥有 Agency 身�
 | Profile | 昵称 Nickname | 恢复系统默认昵称 |
 | Profile | 个人简介 Bio | 清空 |
 | Room | 房间封面 Room Cover | 恢复默认封面 |
-| Room | 房间名称 Room Name | 重置为 `Room {UID}`，其中 `{UID}` 为房主 UID |
+| Room | 房间名称 Room Name | 沿用后台和谐规则，重置为 `User{UID}`，其中 `{UID}` 为房主 UID，前缀与 UID 之间不加空格 |
 | Room | 房间公告 Announcement | 清空 |
 | Room | 房间背景 Room Background | 恢复默认背景，同时禁用当前违规的自定义背景 |
 
