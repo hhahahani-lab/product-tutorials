@@ -1,5 +1,6 @@
 # 业务运营后台 Demo
 
+- [H5 游戏开放范围与名单管理 PRD](h5-game-access-prd.md) · [Demo](index.html#/baiSunPlay/gameList)
 - [房间贡献周奖励调整 PRD](room-contribution-rewards.md)
 - [精英 Agent／BD 周奖励 PRD](elite-weekly-rewards-prd.md) · [Demo](index.html#/rewards/elite-weekly)
 

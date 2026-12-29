@@ -40,7 +40,6 @@
 .h5-admin .hg-info {display:flex;align-items:center;gap:6px;text-align:left}
 .h5-admin .hg-info>span {display:grid;place-items:center;border-radius:7px;width:34px;height:34px;font-size:22px;color:white;background:linear-gradient(145deg,#ffffff28,transparent 78%),var(--tile)}
 .h5-admin .hg-user>span {border-radius:50%;font-size:16px}
-.h5-admin table:has([role=switch]) th:nth-child(2) {width:24%}
 .h5-admin [role=switch] {vertical-align:middle;display:inline-block;background:#c4cbd5;width:40px;border-radius:12px;height:20px;padding:2px;border:none}
 .h5-admin [role=switch]:before {display:block;content:"";border-radius:50%;width:16px;height:16px;background:white}
 .h5-admin [aria-checked=true] {background:#409eff}
@@ -89,8 +88,212 @@
   body:has(#view-h5-games.active) .topbar #businessClock time {min-width:76px;max-width:76px}
   .h5-admin .hg-actions :is(th,td) {padding-inline:7px;font-size:13px}
   .h5-admin .hg-actions .hg-info>div {white-space:normal;min-width:98px;max-width:116px;overflow-wrap:anywhere}
-  .h5-admin table.hg-actions:has([role=switch]) th:nth-child(2) {width:62px}
   .h5-admin .hg-actions .hg-link {height:auto;white-space:normal;width:65px;line-height:1.4}
 }
 .h5-admin .hg-path a {color:#2674cc;text-decoration:none}
 .h5-admin .hg-path a:hover {text-decoration:underline}
+
+/* Game-level access and current-page actions */
+.h5-admin [hidden] {display:none!important}
+.h5-admin input[type=checkbox] {height:16px;width:16px;accent-color:#287beb;cursor:pointer;margin:0;vertical-align:middle;padding:0;flex-shrink:0}
+.hg-list form.hg-box {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px 20px;padding:18px}
+.hg-list form label {min-width:0;gap:10px}
+.hg-list form label>span {flex-shrink:0}
+.hg-list form :is(input,select) {width:100%;min-width:0}
+.hg-list .hg-buttons {justify-self:end}
+.hg-list .hg-results {position:relative}
+.hg-list .hg-actions :is(th,td) {padding-inline:9px}
+.hg-list .hg-actions :is(th,td):first-child:not(.hg-empty) {width:44px}
+.hg-list .hg-actions th:nth-child(3) {width:78px}
+.hg-list .hg-actions td:nth-child(5),.hg-list .hg-actions td:nth-child(6) {font-size:13px}
+.hg-list .hg-actions .hg-links {display:flex;align-items:center;justify-content:center;gap:14px}
+.hg-list .hg-actions .hg-links button {font-size:13px}
+.hg-list .ga-scope {display:inline-block;min-width:8em;text-align:left;font-size:13px;line-height:21px;font-variant-numeric:tabular-nums}
+.hg-list .ga-scope span {display:inline-block;width:6em;text-align:right;color:#53617a}
+.hg-list .ga-scope small {font-size:12px;display:block;color:#728097;white-space:nowrap;max-width:165px;overflow:hidden;text-overflow:ellipsis}
+.hg-list .ga-toolbar {padding:9px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:#eef5ff;position:sticky;top:58px;z-index:4;border-bottom:1px solid #d8e7fb}
+.hg-list .ga-toolbar span {color:#204f92;font-weight:600;margin-right:auto}
+.hg-list .ga-toolbar [data-op=disable] {color:#b83e32}
+.hg-list .ga-toolbar button:not(.hg-confirm):hover {border-color:#79aaff}
+.hg-list .ga-picked,.hg-list .hg-actions .ga-picked td:last-child {background-color:#f2f8ff}
+.hg-list .ga-lookup {margin:0 0 12px;font-size:13px;color:#63718b}
+.hg-list .ga-lookup b {color:#214f93}
+
+/* Only the game's list manager uses the full-height right drawer. */
+.h5-dialog[open]:has(.ga-edit) {
+  --ga-pad:28px;
+  position:fixed;inset:0 0 0 auto;margin:0;padding:0;
+  width:min(94vw,clamp(900px,74vw,1120px));max-width:none;height:100dvh;max-height:none;
+  display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;
+  border-radius:0;box-shadow:-12px 0 38px #162c4824;
+}
+.h5-dialog:has(.ga-edit)::backdrop {background:rgba(15,42,84,.22)}
+.h5-dialog:has(.ga-edit) header {
+  flex:none;position:sticky;top:0;z-index:4;margin:0;padding:16px var(--ga-pad);
+  border-bottom:1px solid #dfe7f2;background:#f8fbff;color:#1b3356;
+}
+.h5-dialog:has(.ga-edit) header button {
+  width:32px;padding:0;border:1px solid #dce4f0;border-radius:8px;color:#62738b;
+  font-size:20px;line-height:1;background:white;
+}
+.h5-dialog:has(.ga-edit) header button:hover {color:#2377da;border-color:#79aaff}
+@media(prefers-reduced-motion:no-preference) {
+  .h5-dialog[open]:has(.ga-edit) {animation:ga-enter .2s ease-out}
+  @keyframes ga-enter {from {transform:translateX(100%)} to {transform:translateX(0)}}
+}
+.ga-edit {padding:22px var(--ga-pad) 0}
+.ga-edit,.ga-edit :is([data-lists],[role=tabpanel],[data-add-panel],[data-review]) {
+  display:flex;flex-direction:column;flex:1 1 0;
+}
+.ga-edit .ga-part,.ga-edit .ga-tools,.ga-edit .ga-tabs,.ga-edit .ga-status {flex:none}
+.ga-edit [data-add-panel] .ga-note {margin-bottom:24px}
+.ga-edit [data-review] .ga-hint {margin-bottom:14px}
+.ga-target,.ga-count,.ga-tools,.ga-tabs {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ga-target {font-size:13px;color:#617089}
+.ga-target strong {color:#1d304b;font-size:15px}
+.ga-single {flex-wrap:nowrap}
+.ga-single .hg-info {font-size:14px;line-height:23px;color:#303540;min-width:0;overflow-wrap:anywhere}
+.ga-single .hg-info>span {flex:none}
+.ga-state {margin-left:auto;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.ga-state::before {content:"";width:7px;height:7px;border-radius:50%;background:#9aa7ba}
+.ga-state[data-on=true] {color:#157456}
+.ga-state[data-on=true]::before {background:#1bb77d}
+.ga-names summary {color:#2377da;cursor:pointer;font-size:13px}
+.ga-names div {display:flex;flex-wrap:wrap;gap:6px 14px;max-height:105px;overflow:auto;margin-top:6px;font-size:12px;color:#53637b}
+.ga-hint,.ga-count {font-size:13px;color:#65758c;line-height:1.65;margin:7px 0 0}
+.ga-part,[data-review] {border-top:1px solid #e7ebf1;margin-top:16px;padding-top:16px}
+.ga-tabs {gap:28px;margin:18px 0;border-bottom:1px solid #e1e7f0}
+.ga-tabs button {padding:0 2px;height:38px;border:0;border-radius:0;border-bottom:2px solid transparent;color:#53617a}
+.ga-tabs button[aria-selected=true] {color:#2377da;border-color:#2386ee;font-weight:600}
+.ga-tabs button span {display:inline-block;font-size:12px;background:#f1f4f8;border-radius:10px;padding:0 6px;line-height:18px;margin-left:6px}
+.ga-tabs button[aria-selected=true] span {background:#e9f3ff}
+.ga-note {display:block;font-size:14px;font-weight:500;margin:14px 0 0;color:#33445e}
+.ga-note span {color:#ca463c}
+.ga-note input {display:block;width:100%;margin-top:7px;height:36px;font-weight:400}
+.ga-tools {margin-bottom:12px;gap:10px}
+.ga-edit .ga-reason {white-space:normal;overflow-wrap:anywhere;max-width:215px;text-align:left;min-width:78px}
+.ga-edit table small {display:block;font-size:12px;color:#66758c;line-height:18px}
+.ga-edit .ga-log {margin-bottom:20px}
+.ga-log-tools select {max-width:42%}
+.ga-log table td {white-space:normal;overflow-wrap:anywhere}
+.ga-log table th:last-child {width:170px}
+.ga-tabs {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.ga-tabs button {flex:none;white-space:nowrap}
+.ga-edit .ga-log td {font-size:13px}
+.ga-edit .ga-empty {text-align:center!important;color:#78869a}
+.ga-edit .ga-tools button {font-size:13px}
+.ga-list td:not(.ga-empty),.ga-list th,.ga-changes th {font-size:13px}
+.ga-list td:not(.ga-empty) {padding-block:8px}
+.ga-list table td:last-child {width:66px}
+.ga-list table th:nth-last-child(2) {width:20%;min-width:164px}
+.ga-edit .ga-list td.ga-reason {width:30%}
+.ga-edit .ga-list tbody tr td:nth-child(2) {max-width:145px;overflow-wrap:anywhere;white-space:normal}
+.ga-tools input {flex:1;min-width:165px}
+.ga-tools button {white-space:nowrap}
+.ga-edit .hg-link {font-size:13px}
+.ga-list,.ga-changes {flex:1 1 0;min-height:min(150px,26dvh);overflow:auto;overscroll-behavior:contain}
+.ga-list thead th {position:sticky;top:0;z-index:1}
+.ga-list th:first-child {width:44px}
+.ga-list td {padding:6px 8px}
+.ga-list td:first-child {width:44px}
+.ga-list tr:has(:checked) td {background:#f2f8ff}
+.ga-list .ga-empty {height:105px;color:#78869a}
+.ga-edit :is([data-remove],[data-remove-many]) {color:#ca463c;height:28px}
+.ga-status {padding:9px 0 15px;font-size:13px;color:#207856}
+.ga-status:empty {padding:0 0 22px}
+.ga-review strong {font-weight:600;color:#1b2f4d;font-size:15px}
+.ga-review span {color:#687a94;font-size:13px}
+.ga-picker {position:relative}
+.ga-picker input {width:100%;height:38px}
+.ga-options {position:absolute;left:0;right:0;top:calc(100% + 4px);max-height:174px;overflow:auto;background:white;z-index:1;border-radius:6px;border:1px solid #dde4ee;box-shadow:0 4px 14px #2039601c;padding:4px;overscroll-behavior:contain}
+.ga-options [role=option],.ga-missing {display:flex;align-items:center;gap:10px;padding:6px 10px;min-height:33px;border-radius:4px;cursor:pointer}
+.ga-options small,.ga-options span,.ga-missing {font-size:13px;color:#6e7d93}
+.ga-options span {margin-left:auto}
+.ga-options [aria-disabled=true],.ga-missing {color:#8996aa;cursor:default}
+.ga-options [aria-disabled=false]:hover,.ga-options .ga-active {background:#eef5ff}
+.ga-count {justify-content:space-between;margin:6px 0 4px}
+.ga-count button:disabled {color:#9aa6b5;cursor:default}
+.ga-tags {display:flex;gap:8px;flex-wrap:wrap;align-content:flex-start;height:clamp(140px,23dvh,260px);overflow:auto;border-radius:5px;border:1px solid #d9dfe8;padding:10px}
+.ga-tags>span {font-size:13px;color:#8592a5}
+.ga-tags button {display:flex;align-items:center;gap:8px;font-size:13px;height:28px;padding:0 8px;background:#eff6ff;color:#2668b4;border-color:#d9e9ff}
+.ga-tags button:hover {background:#dfedff}
+.ga-tags button span {font-size:17px;line-height:1}
+.ga-edit textarea {width:100%;display:block;resize:vertical;min-height:clamp(120px,23dvh,260px);line-height:1.6;padding:10px 12px;border-radius:5px;border:1px solid #ced8e6;color:#26354c;background:white}
+.ga-edit textarea:focus {outline:2px solid #409eff;outline-offset:1px}
+.h5-dialog:has(.ga-edit) footer {
+  flex:none;position:sticky;bottom:0;z-index:2;background:white;
+  padding:15px var(--ga-pad) max(16px,env(safe-area-inset-bottom));
+  margin:16px calc(-1 * var(--ga-pad)) 0;border-top:1px solid #e5ebf4;
+}
+.h5-dialog:has(.ga-edit) [data-add-panel] footer {margin-top:auto}
+.h5-dialog:has(.ga-edit) footer button {min-width:84px;justify-content:center;height:35px}
+.h5-dialog [data-alert],.ga-warning {font-size:13px;background:#fff6e9;color:#a74d12;border-radius:5px;padding:9px 12px;overflow-wrap:anywhere}
+.h5-dialog [data-alert] {background:#fff1f0;color:#b23428;margin:0 20px 15px;position:sticky;bottom:68px;z-index:3}
+.ga-review {padding-bottom:12px}
+.ga-review span {margin-left:10px}
+.ga-review div {padding-top:6px;overflow-wrap:anywhere;max-height:90px;overflow:auto}
+.ga-changes table th {position:sticky;top:0}
+.ga-changes :is(td,th):first-child {text-align:left}
+body:has(.h5-dialog[open]) {overflow:hidden}
+@media(max-width:1220px) {
+  .hg-list form.hg-box {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hg-list .hg-actions .hg-links {flex-direction:column;gap:1px}
+  .hg-list .hg-actions .hg-links button {height:auto;line-height:22px}
+  .hg-list .hg-actions td:is(:nth-child(5),:nth-child(6)) {white-space:normal;min-width:110px;line-height:19px}
+}
+@media(max-width:975px) {
+  .hg-list form.hg-box {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hg-list .ga-toolbar {position:sticky;top:58px;gap:7px;padding:8px}
+}
+@media(max-width:760px) {
+  .h5-dialog[open]:has(.ga-edit) {--ga-pad:14px;width:100vw;box-shadow:none}
+  .h5-dialog:has(.ga-edit) header {padding-block:12px}
+  .hg-list form.hg-box {gap:12px;padding:12px}
+  .hg-list .hg-actions .hg-links button {width:92px}
+  .hg-list .hg-actions .hg-info>div {min-width:106px;word-break:keep-all;font-size:12px}
+  .hg-list .hg-actions :is(td,th) {padding-inline:6px}
+  .hg-list .hg-actions :is(th,td):first-child:not(.hg-empty) {min-width:32px}
+}
+@media(max-width:540px) {
+  .hg-list form.hg-box {grid-template-columns:1fr}
+  .hg-list .ga-toolbar span {width:100%}
+  .hg-list .ga-toolbar button {font-size:12px;padding:0 6px;height:30px}
+  .ga-edit {padding-top:14px}
+  .ga-tools {gap:7px}
+  .ga-tools input {flex-basis:100%}
+  .ga-tools .hg-confirm {margin-left:auto}
+  .ga-tabs {gap:5px;justify-content:space-between}
+  .ga-log-tools select {flex:1;max-width:100%;font-size:13px}
+  .ga-edit .ga-log table th:last-child {width:83px}
+  .ga-edit .ga-log table :is(th,td) {padding-inline:3px}
+  .ga-tabs button {font-size:12px;padding:0}
+  .ga-tabs button span {margin-left:2px;padding:0 3px;font-size:11px}
+  .ga-edit .ga-list th,.ga-edit .ga-changes th {font-size:12px;white-space:normal;line-height:18px}
+  .ga-edit .ga-list td,.ga-edit .ga-changes td {font-size:12px;white-space:normal;overflow-wrap:anywhere;line-height:18px;padding-inline:3px}
+  .ga-edit .ga-list td.ga-reason,.ga-edit .ga-changes td.ga-reason {min-width:55px;width:22%}
+  .ga-edit .ga-list td:nth-child(2) {min-width:54px}
+  .ga-list table th:nth-last-child(2) {width:87px;min-width:0}
+  .ga-list table td:last-child {width:auto}
+  .ga-edit table small {font-size:11px;line-height:16px}
+  .ga-tools button {padding-inline:7px}
+  .ga-edit .ga-tools button {font-size:12px}
+  .ga-picker input {font-size:13px}
+  .ga-list :is(th,td) {padding:5px 4px;white-space:normal;overflow-wrap:anywhere;font-size:13px}
+  .ga-list th:last-child {min-width:46px}
+  .ga-list td:last-child {white-space:nowrap}
+  .ga-list th:first-child,.ga-list td:first-child {width:32px}
+
+}
+@media(min-width:976px) and (max-width:1120px) {
+  .hg-list .hg-actions :is(th,td) {padding-inline:5px;font-size:13px}
+  .hg-list .hg-actions .hg-info>div {white-space:nowrap;font-size:12px}
+  .hg-list .hg-actions td:is(:nth-child(5),:nth-child(6)) {min-width:92px;width:15%}
+  .hg-list .hg-actions th:nth-child(3) {width:56px}
+  .hg-list .hg-actions :is(th,td):first-child:not(.hg-empty) {width:32px}
+  .hg-list .ga-scope small {max-width:114px}
+}
+@media(max-width:760px) {
+  .hg-list form.hg-box label>span {min-width:56px}
+}
+.ga-names div,.ga-changes,.ga-list,.ga-tags,.ga-options,.ga-review div,.ga-edit textarea {scrollbar-width:none}
+@media(max-width:1120px) { .hg-list .hg-name-label {display:none} }

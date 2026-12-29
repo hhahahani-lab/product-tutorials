@@ -1,0 +1,491 @@
+'use strict'
+// Existing games only. Rules here are scoped to a game ID in this browser.
+function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now,info}) {
+  const codes = {'巴基斯坦':'PK','印度':'IN','孟加拉':'BD','尼日利亚':'NG','埃及':'EG','菲律宾':'PH','阿联酋':'AE','沙特阿拉伯':'SA','印度尼西亚':'ID','马来西亚':'MY','卡塔尔':'QA','科威特':'KW','阿曼':'OM'}
+  const regions=Object.keys(codes)
+  const aliases={'孟加拉':'孟加拉国','阿联酋':'阿拉伯联合酋长国 UAE','印度尼西亚':'印尼'}
+  const matchesRegion=(v,q)=>v.includes(q)||codes[v].includes(q.toUpperCase())||!!aliases[v]?.includes(q.toUpperCase())
+  const userRegions = new Map(users.map((u,i)=>[u.uid,regions[i%regions.length]]))
+  const byId = new Map(games.map(g=>[g.id,g]))
+  const key = 'yaloka.demo.gameVisibility.existing.v2'
+  const previousKey = 'yaloka.demo.gameWhitelist.existing.v1'
+  const $ = (sel,root=dialog)=>root.querySelector(sel)
+  const $$ = (sel,root=dialog)=>Array.from(root.querySelectorAll(sel))
+  const validUID = id=>typeof id==='string' && /^[1-9]\d*$/.test(id)
+  const distinct = items=>Array.from(new Set(items))
+  // Simulate one migration from the former shared settings. Each existing ID gets its own copy.
+  const initial = {areas:['巴基斯坦','印度','孟加拉'],allow:['820006','820008']}
+  const defaults = () => ({areas:[...initial.areas],allow:[...initial.allow]})
+  // 首页存量游戏示例，按游戏 ID 指定可见地区数和个人白名单人数。地区数为 0 表示不限。
+  const examples = new Map([
+    [1206,[3,2]], [1169,[0,0]], [1164,[1,7]], [114,[0,2]], [1127,[5,12]],
+    [111,[0,0]], [112,[8,1]], [113,[2,4]], [101,[10,0]], [102,[0,6]]
+  ])
+  const sampleUIDs=distinct([...initial.allow,...users.map(u=>u.uid)])
+  const validRule = r=>r && Array.isArray(r.areas) && r.areas.every(a=>regions.includes(a))
+    && Array.isArray(r.allow) && r.allow.every(validUID)
+  let cache={}
+  try {cache=JSON.parse(localStorage.getItem(key)??localStorage.getItem(previousKey)??'{}')||{}} catch {toast('无法读取本地游戏配置')}
+  for(const game of games){
+    const saved=cache[game.id]
+    const prior=validRule(saved?.rule)?saved.rule:defaults()
+    // Keep the previous demo snapshot intact. Only import active settings and their history.
+    const events=Array.isArray(prior.events)?prior.events.filter(e=>
+      (e?.kind==='areas'||e?.kind==='allow')&&Array.isArray(e.values)&&typeof e.time==='string'):[]
+    game.rule={areas:prior.areas,allow:prior.allow,events}
+    // 旧版会保存所有游戏的初始值。分项保留运营已编辑的配置。
+    if(examples.has(game.id)){
+      const [areaCount,uidCount]=examples.get(game.id)
+      const untouched=kind=>prior[kind].length===initial[kind].length
+        &&initial[kind].every(v=>prior[kind].includes(v))&&!events.some(e=>e.kind===kind)
+      if(untouched('areas'))game.rule.areas=regions.slice(0,areaCount)
+      if(untouched('allow'))game.rule.allow=sampleUIDs.slice(0,uidCount)
+    }
+    if(typeof saved?.on==='boolean'){
+      game.on=saved.on
+      for(const k of ['opened','closed'])if(/^(--|[0-9: -]{19})$/.test(saved[k]))game[k]=saved[k]
+    }
+  }
+  function commit(changes,message,onSaved){
+    const next={}
+    for(const g of games){
+      const {on,opened,closed,rule}=g
+      next[g.id]={on,opened,closed,rule,...changes.get(g.id)}
+    }
+    try {localStorage.setItem(key,JSON.stringify(next))}
+    catch {error('保存失败，请检查浏览器的本地存储空间');return}
+    changes.forEach((value,id)=>Object.assign(byId.get(id),value))
+    if(onSaved){refresh();onSaved(message);return}
+    dialog.close()
+    refresh()
+    toast(message)
+  }
+  function error(text,el){
+    const box=$('[data-alert]')
+    box.textContent=text
+    box.hidden=false
+    if(el)el.focus()
+    box.scrollIntoView({block:'nearest'})
+  }
+
+  // Selection lives on the rendered page. Rebuilding the rows discards it.
+  const checkAll='<input type="checkbox" data-page-check aria-label="全选当前页">'
+  const checkbox=g=>`<input type="checkbox" data-game-check="${g.id}" aria-label="选择 ${g.name}（${g.id}）">`
+  const selected=()=>$$('[data-game-check]:checked',section).map(c=>byId.get(+c.dataset.gameCheck))
+  function bindPage(){
+    const host=$('.hg-results',section)
+    const boxes=$$('[data-game-check]',host)
+    const all=$('[data-page-check]',host)
+    all.disabled=!boxes.length
+    host.insertAdjacentHTML('afterbegin',`<div class="ga-toolbar" hidden>
+      <span aria-live="polite"></span><button class="hg-confirm" data-op="manage">批量名单管理</button>
+      <button data-op="enable">批量开启</button><button data-op="disable">批量关闭</button>
+      <button data-op="clear" class="hg-link">取消选择</button></div>`)
+    const bar=$('.ga-toolbar',host)
+    function mark(){
+      const n=selected().length
+      for(const c of boxes)c.closest('tr').classList.toggle('ga-picked',c.checked)
+      all.indeterminate=n>0&&n<boxes.length
+      all.checked=n>0&&n===boxes.length
+      bar.hidden=!n
+      $('span',bar).textContent='本页已选 '+n+' 款游戏'
+    }
+    all.onchange=()=>{boxes.forEach(c=>c.checked=all.checked);mark()}
+    for(const c of boxes)c.onchange=mark
+    $('[data-op="clear"]',bar).onclick=()=>{all.checked=false;all.onchange()}
+    paintLookup(host)
+  }
+  function handle(op,id){
+    if(!['manage','switch','enable','disable'].includes(op))return
+    const targets=id?[byId.get(+id)]:selected()
+    if(!targets.length)return
+    if(op==='manage')return manage(targets,!id)
+    const on=op==='switch'?!targets[0].on:op==='enable'
+    const affected=targets.filter(g=>g.on!==on)
+    const verb=on?'开启':'关闭'
+    if(!affected.length)return toast('所选游戏均已'+verb)
+    const title=(id?'':'批量')+verb+'游戏'
+    const list=id?`「${targets[0].name}」（游戏ID ${id}）`:`本页选中的 ${targets.length} 款游戏中，将${verb} ${affected.length} 款`
+    show(title,`<p>${id?'确定'+verb+list+'吗？':list+'。'}</p>
+      ${id?'':gameNames(affected)}
+      <p class="ga-hint">${on?'开启后沿用各游戏原有的开放配置。':'关闭后暂停开放，保留原有配置。'}</p>
+      <div role="alert" data-alert hidden></div>
+      <footer><button data-dismiss>取消</button><button class="hg-confirm">确定${verb}</button></footer>`,true)
+    $('.hg-confirm').onclick=()=>{
+      const time=now()
+      commit(new Map(affected.map(g=>[g.id,{on,[on?'opened':'closed']:time}])),`已${verb} ${affected.length} 款游戏`)
+    }
+  }
+  function gameNames(items){
+    return `<details class="ga-names"><summary>查看 ${items.length} 款游戏</summary><div>${items.map(g=>`<span>${g.name}（${g.id}）</span>`).join('')}</div></details>`
+  }
+
+  let lookup=null
+  const areaScope=areas=>areas.length?`仅 ${areas.length} 个地区可见`:'不限地区'
+  function match(g){
+    if(!g.on)return ''
+    const {uid,region}=lookup
+    const {areas,allow}=g.rule
+    if(uid&&allow.includes(uid))return '个人白名单命中'
+    if(!areas.length)return '不限地区'
+    return areas.includes(region)?'所在地区可见':''
+  }
+  function filter(rows,q){
+    lookup=q.uid||q.region?{uid:q.uid,region:q.region||userRegions.get(q.uid)}:null
+    return lookup?rows.filter(match):rows
+  }
+  function scope(g){
+    const {areas,allow}=g.rule
+    return `<div class="ga-scope">
+      <div><span>可见地区：</span>${areas.length||'不限'}</div>
+      <div><span>个人白名单：</span>${allow.length}</div>
+      ${lookup?`<small>${match(g)}</small>`:''}</div>`
+  }
+  function paintLookup(host){
+    if(!lookup)return
+    const {uid,region}=lookup
+    const label=[uid&&'UID '+uid,region].filter(Boolean).join(' · ')
+    const note=!uid?'仅显示该地区可见的已开启游戏，包含不限地区的游戏。输入 UID 可同时查询个人白名单。':
+      !region?'未获取到用户地区，仅显示不限地区或命中个人白名单的已开启游戏。选择地区可补充查询。':
+      '仅显示该地区可见或命中个人白名单的已开启游戏。'
+    host.insertAdjacentHTML('afterbegin',`<div class="ga-lookup"><b>${esc(label)}</b>　${note}</div>`)
+  }
+  const countryPicker=`
+    <div class="ga-picker">
+      <input type="search" role="combobox" aria-label="搜索国家地区" aria-expanded="false" aria-controls="ga-options" aria-autocomplete="list"
+        placeholder="输入中文名或国家代码，如菲律宾、PH" autocomplete="off" spellcheck="false">
+      <div role="listbox" id="ga-options" class="ga-options" hidden></div>
+    </div>
+    <div class="ga-count"><span aria-live="polite"></span><button type="button" class="hg-link" data-clear>清空</button></div>
+    <div class="ga-tags" aria-label="已选国家地区"></div>`
+  function bindCountries(root,existing,changed){
+    const input=$('input',root),list=$('.ga-options',root),tags=$('.ga-tags',root)
+    const chosen=new Set()
+    let active=-1,results=[]
+    function close(){
+      list.hidden=true
+      input.setAttribute('aria-expanded','false')
+      input.removeAttribute('aria-activedescendant')
+      active=-1
+    }
+    function highlight(index){
+      const rows=$$('[role=option]',list)
+      if(!rows.length)return
+      active=(index+rows.length)%rows.length
+      rows.forEach((el,i)=>el.classList.toggle('ga-active',i===active))
+      input.setAttribute('aria-activedescendant',rows[active].id)
+      rows[active].scrollIntoView({block:'nearest'})
+    }
+    function search(){
+      const term=input.value.trim()
+      results=regions.filter(v=>matchesRegion(v,term))
+      list.innerHTML=results.map((v,i)=>{
+        const state=existing.has(v)?'已配置':chosen.has(v)?'已选择':''
+        return `<div role="option" id="ga-opt-${i}" data-index="${i}" aria-selected="${chosen.has(v)}" aria-disabled="${!!state}">
+          ${v}<small>${codes[v]}</small><span>${state}</span></div>`
+      }).join('')||'<div class="ga-missing" role="status">未找到匹配的国家地区</div>'
+      active=-1
+      input.removeAttribute('aria-activedescendant')
+      input.setAttribute('aria-expanded','true')
+      list.hidden=false
+      list.scrollTop=0
+      if(term&&results.length)highlight(0)
+    }
+    function paint(){
+      tags.innerHTML=[...chosen].map(v=>`<button type="button" data-tag="${v}" aria-label="移除已选地区${v}">${v} ${codes[v]}<span aria-hidden="true">×</span></button>`).join('')||'<span>请从搜索结果中选择国家地区</span>'
+      $('.ga-count span',root).textContent='已选 '+chosen.size+' 个地区'
+      $('[data-clear]',root).disabled=!chosen.size
+      changed()
+    }
+    function choose(i){
+      const v=results[i]
+      if(!v||existing.has(v)||chosen.has(v))return
+      chosen.add(v)
+      input.value=''
+      input.focus()
+      close()
+      paint()
+      tags.scrollTop=tags.scrollHeight
+    }
+    input.onfocus=input.onclick=input.oninput=search
+    input.onblur=close
+    input.onkeydown=e=>{
+      if(e.isComposing)return
+      if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close()}
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+        e.preventDefault()
+        if(list.hidden)search()
+        highlight(e.key==='ArrowDown'?active+1:active<0?results.length-1:active-1)
+      }
+      if(e.key==='Enter'){
+        e.preventDefault()
+        if(list.hidden)search()
+        else choose(active)
+      }
+    }
+    list.onmousedown=e=>e.preventDefault()
+    list.onclick=e=>{
+      const row=e.target.closest('[data-index]')
+      if(row)choose(+row.dataset.index)
+    }
+    tags.onclick=e=>{
+      const tag=e.target.closest('[data-tag]')
+      if(tag){chosen.delete(tag.dataset.tag);paint()}
+    }
+    $('[data-clear]',root).onclick=()=>{chosen.clear();paint()}
+    paint()
+    return ()=>[...chosen]
+  }
+  const names={areas:'地区可见限制',allow:'个人白名单'}
+  const uidValues=raw=>raw.trim()?distinct(raw.split(',').map(v=>v.trim())):[]
+  const uidHint='多个 UID 请用英文逗号分隔，如 820001,820002'
+  const footer=(submit,back)=>`<footer><button type="button" data-back>${back}</button>
+    <button type="button" class="hg-confirm" data-submit>${submit}</button></footer>`
+  function manage(items,batch){
+    let key='areas'
+    const single=items[0]
+    const heading=batch?'批量名单管理':'名单管理'
+    const off=items.filter(g=>!g.on).length
+    const description=batch?`<div class="ga-target"><strong>本页已选 ${items.length} 款游戏</strong>${gameNames(items)}</div>`:
+      `<div class="ga-target ga-single">${info(single)}<span class="ga-state" data-on="${single.on}">${single.on?'已开启':'已关闭'}</span></div>`
+    show(heading,`<div class="ga-edit">
+      ${description}
+      <p class="ga-hint">游戏开启后，仅所选地区可见。未配置时不限地区，个人白名单用户可跨地区访问。${off?'修改配置不会开启已关闭的游戏。':''}</p>
+      <div data-lists></div><div data-add-panel hidden></div><div data-review hidden></div>
+      <div data-alert role="alert" hidden></div></div>`)
+    const lists=$('[data-lists]'),add=$('[data-add-panel]'),review=$('[data-review]')
+    const title=$('#h5-dialog-title')
+    const areas=()=>key==='areas'
+    const reasonLabel=()=>areas()?'配置原因':'加白原因'
+    const unit=()=>areas()?'个地区':'个 UID'
+    const fmt=v=>areas()?v+' '+codes[v]:v
+    const all=k=>distinct(items.flatMap(g=>g.rule[k]))
+    function switchView(panel,label){
+      for(const el of [lists,add,review])el.hidden=el!==panel
+      title.textContent=label
+      $('[data-alert]').hidden=true
+      dialog.scrollTop=0
+    }
+    function stamp(event){
+      return `${esc(event.operator)}<small>${esc(event.time)}</small>`
+    }
+    function showHistory(panel){
+      const records=[]
+      for(const g of items){
+        // Reconstruct the initial lists by undoing edits, newest first.
+        const imported=new Map(Object.keys(names).map(kind=>[kind,new Set(g.rule[kind])]))
+        for(const event of g.rule.events){
+          const {kind}=event
+          if(!imported.has(kind))continue
+          for(const v of event.values){
+            if(kind==='areas'?!regions.includes(v):!validUID(v))continue
+            if(event.action==='add')imported.get(kind).delete(v)
+            else imported.get(kind).add(v)
+            records.push({g,kind,event,v})
+          }
+        }
+        for(const [kind,values] of imported)for(const v of values)records.push({g,kind,v})
+      }
+      records.sort((a,b)=>(b.event?.time||'').localeCompare(a.event?.time||''))
+      panel.innerHTML=`<div class="ga-tools ga-log-tools">
+        ${batch?`<select aria-label="选择游戏" data-game><option value="">全部已选游戏</option>
+          ${items.map(g=>`<option value="${g.id}">${esc(g.name)}（${g.id}）</option>`).join('')}</select>`:''}
+        <select aria-label="配置类型" data-kind><option value="">全部配置类型</option>
+          ${Object.entries(names).map(([k,name])=>`<option value="${k}">${name}</option>`).join('')}</select>
+        <input type="search" aria-label="搜索操作记录" placeholder="搜索国家地区中文名、国家代码或 UID">
+      </div>
+      <div class="ga-changes ga-log"><table><thead><tr>${batch?'<th>游戏</th>':''}<th>配置类型</th><th>国家地区 / UID</th>
+        <th>操作</th><th>原因</th><th>操作人 / 操作时间</th></tr></thead><tbody></tbody></table></div>`
+      const input=$('input',panel),type=$('[data-kind]',panel),game=$('[data-game]',panel)
+      function draw(){
+        const q=input.value.trim()
+        const rows=records.filter(({g,kind,v})=>
+          (!game?.value||game.value===String(g.id))&&(!type.value||type.value===kind)
+          &&(kind==='areas'?matchesRegion(v,q):v.includes(q)))
+        $('tbody',panel).innerHTML=rows.map(({g,kind,v,event})=>`<tr>
+          ${batch?`<td>${esc(g.name)}<small>ID ${g.id}</small></td>`:''}<td>${names[kind]}</td>
+          <td>${kind==='areas'?v+' '+codes[v]:v}</td>
+          <td>${!event?'历史导入':event.action==='add'?'添加':'移除'}</td>
+          <td class="ga-reason">${esc(event?.reason||'—')}</td><td>${event?stamp(event):'—'}</td></tr>`).join('')||
+          `<tr><td colspan="${batch?6:5}" class="ga-empty">暂无匹配的操作记录</td></tr>`
+        $('.ga-log',panel).scrollTop=0
+      }
+      draw()
+      input.oninput=type.onchange=draw
+      if(game)game.onchange=draw
+    }
+    function renderList(message=''){
+      switchView(lists,heading)
+      const labels={...names,history:'操作记录'}
+      lists.innerHTML=`<div role="tablist" aria-label="名单管理" class="ga-tabs">
+        ${Object.entries(labels).map(([k,label])=>`<button role="tab" data-tab="${k}" aria-selected="${k===key}" tabindex="${k===key?0:-1}">${label}${k==='history'?'':`<span>${all(k).length}</span>`}</button>`).join('')}
+      </div><div role="tabpanel" aria-label="${labels[key]}"></div>`
+      for(const tab of $$('[data-tab]',lists)){
+        tab.onclick=()=>{
+          if(tab.dataset.tab===key)return
+          key=tab.dataset.tab
+          renderList()
+          $('[aria-selected=true]',lists).focus()
+        }
+        tab.onkeydown=e=>{
+          if(!['ArrowLeft','ArrowRight'].includes(e.key))return
+          e.preventDefault()
+          const tabs=$$('[data-tab]',lists)
+          tabs[(tabs.indexOf(tab)+(e.key==='ArrowLeft'?-1:1)+tabs.length)%tabs.length].click()
+        }
+      }
+      const panel=$('[role=tabpanel]',lists)
+      if(key==='history')return showHistory(panel)
+      const counts=new Map()
+      for(const g of items)for(const v of g.rule[key])counts.set(v,(counts.get(v)||0)+1)
+      const values=[...counts.keys()]
+      const latest=new Map()
+      if(!batch)for(const e of single.rule.events){
+        if(e.kind===key&&e.action==='add')for(const v of e.values)latest.set(v,e)
+      }
+      function metadata(v){
+        if(batch)return `<td>${counts.get(v)} / ${items.length}</td>`
+        const event=latest.get(v)
+        return event?`<td class="ga-reason">${esc(event.reason)}</td><td>${stamp(event)}</td>`:'<td>—</td><td>历史导入<small>—</small></td>'
+      }
+      panel.innerHTML=`
+        <div class="ga-tools">
+          <input type="search" aria-label="搜索${names[key]}" placeholder="${areas()?'搜索中文名或国家代码':'搜索 UID'}">
+          <button class="hg-link" data-remove-many hidden></button>
+          ${batch?`<button data-replace>${areas()?'覆盖地区':'覆盖名单'}</button>`:''}
+          <button class="hg-confirm" data-add>添加${areas()?'国家地区':'UID'}</button>
+        </div>
+        <div class="ga-list"><table><thead><tr>
+          <th><input type="checkbox" data-select-list aria-label="全选搜索结果"></th>
+          ${areas()?'<th>国家地区</th><th>国家代码</th>':'<th>个人 UID</th>'}
+          ${batch?'<th>已配置游戏数</th>':`<th>${reasonLabel()}</th><th>操作人 / 操作时间</th>`}<th>操作</th>
+        </tr></thead><tbody></tbody></table></div>
+        <div class="ga-status" role="status">${message}</div>`
+      const input=$('input[type=search]',lists),body=$('tbody',lists),select=$('[data-select-list]',lists)
+      const remove=$('[data-remove-many]',lists)
+      const checked=()=>$$('input:checked',body).map(el=>el.value)
+      function mark(){
+        const n=checked().length,total=$$('input',body).length
+        select.disabled=!total
+        select.checked=n>0&&n===total
+        select.indeterminate=n>0&&n<total
+        remove.hidden=!n
+        remove.textContent='移除所选（'+n+'）'
+      }
+      function draw(){
+        const q=input.value.trim()
+        const rows=values.filter(v=>areas()?matchesRegion(v,q):v.includes(q))
+        body.innerHTML=rows.map(v=>`<tr><td><input type="checkbox" aria-label="选择${v}" value="${v}"></td>
+          <td>${v}</td>${areas()?`<td>${codes[v]}</td>`:''}${metadata(v)}
+          <td><button class="hg-link" data-remove="${v}">移除</button></td></tr>`).join('')||
+          `<tr><td class="ga-empty" colspan="${5+Number(areas())-Number(batch)}">${q?'未找到匹配的记录':areas()?'未配置地区限制，游戏开启后全部地区可见':'暂无个人白名单记录'}</td></tr>`
+        mark()
+      }
+      draw()
+      input.oninput=draw
+      select.onchange=()=>{$$('input',body).forEach(el=>el.checked=select.checked);mark()}
+      body.onchange=mark
+      body.onclick=e=>{
+        const row=e.target.closest('[data-remove]')
+        if(row)prepare('remove',[row.dataset.remove])
+      }
+      remove.onclick=()=>prepare('remove',checked())
+      $('[data-add]',lists).onclick=()=>edit('add',counts)
+      if(batch)$('[data-replace]',lists).onclick=()=>edit('set',counts)
+    }
+
+    function edit(op,counts){
+      const replacing=op==='set'
+      const restricts=areas()&&items.some(g=>!g.rule.areas.length)
+      const label=replacing?'覆盖'+names[key]:areas()?'添加国家地区':'加入个人白名单'
+      switchView(add,label)
+      add.innerHTML=`${replacing?`<p class="ga-warning">所选游戏的${names[key]}将替换为本次${areas()?'选择的地区':'输入的 UID'}。</p>`:''}
+        <div class="ga-part">${areas()?countryPicker:`
+          <textarea rows="4" spellcheck="false" aria-label="个人 UID" placeholder="${uidHint}"></textarea>
+          <div class="ga-count"><span></span><button class="hg-link" data-clear>清空</button></div>`}
+        </div>
+        <label class="ga-note">${reasonLabel()}<span aria-hidden="true"> *</span><input data-reason required placeholder="请输入${reasonLabel()}" autocomplete="off"></label>
+        ${footer(batch||restricts?'预览修改':'保存','返回列表')}`
+      const input=$('.ga-part input,.ga-part textarea',add),reason=$('[data-reason]',add)
+      const changed=()=>{$('[data-alert]').hidden=true}
+      reason.oninput=changed
+      let values
+      if(areas()){
+        const existing=new Set([...counts.keys()].filter(v=>!replacing&&counts.get(v)===items.length))
+        values=bindCountries(add,existing,changed)
+      }else{
+        values=()=>uidValues(input.value)
+        input.oninput=()=>{
+          changed()
+          const entries=values()
+          $('.ga-count span',add).textContent=entries.every(validUID)?'已输入 '+entries.length+' 个 UID，自动去重':uidHint
+          $('[data-clear]',add).disabled=!input.value
+        }
+        $('[data-clear]',add).onclick=()=>{input.value='';input.oninput();input.focus()}
+        input.oninput()
+      }
+      $('[data-back]',add).onclick=()=>switchView(lists,heading)
+      $('[data-submit]',add).onclick=()=>{
+        const entries=values()
+        if(areas()&&input.value.trim())return error('请从搜索结果中选择国家地区，或清空搜索词',input)
+        if(!entries.length)return error(areas()?'请先选择国家地区':'请输入 UID',input)
+        if(!areas()){
+          if(!entries.every(validUID))return error('UID 须为正整数。'+uidHint,input)
+        }
+        if(!reason.value.trim())return error('请输入'+reasonLabel(),reason)
+        prepare(op,entries,reason.value.trim())
+      }
+    }
+    function prepare(op,values,reason=''){
+      const changes=new Map()
+      const selected=new Set(values)
+      for(const g of items){
+        const prev=g.rule[key]
+        const next=op==='set'?[...values]:op==='add'?distinct([...prev,...values]):prev.filter(v=>!selected.has(v))
+        const added=next.filter(v=>!prev.includes(v)),removed=prev.filter(v=>!next.includes(v))
+        if(!added.length&&!removed.length)continue
+        const rule={...g.rule,[key]:next,events:[]}
+        if(added.length)rule.events.push({kind:key,action:'add',values:added,reason})
+        if(removed.length)rule.events.push({kind:key,action:'remove',values:removed,reason:op==='set'?'覆盖配置 · '+reason:''})
+        changes.set(g.id,{rule})
+      }
+      if(!changes.size)return error('配置没有变化，请检查输入内容')
+      const verb={add:'添加',set:'覆盖',remove:'移除'}[op]
+      const save=()=>{
+        const mode=document.body.dataset.businessView
+        const operator=mode&&mode!=='HQ'?mode:'平台运营 OP'
+        const time=now()
+        const updates=new Map()
+        for(const [id,{rule}] of changes){
+          const events=rule.events.map(e=>({...e,operator,time}))
+          updates.set(id,{rule:{...rule,events:events.concat(byId.get(id).rule.events)}})
+        }
+        commit(updates,`已更新 ${updates.size} 款游戏的${names[key]}`,renderList)
+      }
+      const changedGames=items.filter(g=>changes.has(g.id))
+      const updated=g=>changes.get(g.id).rule[key]
+      const beforeCount=areas()?changedGames.filter(g=>!g.rule.areas.length).length:0
+      const afterCount=areas()?changedGames.filter(g=>!updated(g).length).length:0
+      if(!batch&&op==='add'&&!beforeCount)return save()
+      const previous=title.textContent
+      const removalHint=areas()?'若游戏仍有地区限制，只有个人白名单用户可从已移除的地区访问。':
+        '移除后，这些用户能否访问取决于游戏开关和地区可见限制。'
+      const describe=values=>areas()?areaScope(values):values.length+' 人'
+      switchView(review,'确认'+verb+(areas()?'国家地区':'个人白名单'))
+      review.innerHTML=`<div class="ga-review"><strong>${names[key]}</strong><span>${verb} · ${values.length} ${unit()}</span>
+        <div>${values.map(fmt).join(areas()?'、':',')}</div>${reason?`<div>${reasonLabel()}　${esc(reason)}</div>`:''}</div>
+        ${batch?`<p>已选 ${items.length} 款游戏，将修改 <b>${changes.size}</b> 款，其他游戏保持不变。</p>`:''}
+        ${op==='remove'&&afterCount<changes.size?`<p class="ga-hint">${removalHint}</p>`:''}
+        ${afterCount?`<p class="ga-warning">${afterCount} 款游戏将解除地区限制。游戏开启后，所有地区均可见。</p>`:''}
+        ${beforeCount?`<p class="ga-warning">${beforeCount} 款游戏将从不限地区改为仅所选地区可见。个人白名单用户仍可跨地区访问。</p>`:''}
+        <div class="ga-changes"><table><thead><tr><th>游戏</th><th>修改前</th><th>修改后</th></tr></thead><tbody>
+        ${changedGames.map(g=>`<tr><td>${g.name}（${g.id}）</td><td>${describe(g.rule[key])}</td><td>${describe(updated(g))}</td></tr>`).join('')}
+        </tbody></table></div>${footer(op==='remove'?'确认移除':'确认保存',op==='remove'?'返回列表':'返回修改')}`
+      $('[data-back]',review).onclick=()=>switchView(op==='remove'?lists:add,previous)
+      $('[data-submit]',review).onclick=save
+      $('[data-back]',review).focus({preventScroll:true})
+    }
+    renderList()
+  }
+  return {regions,checkAll,checkbox,filter,scope,bindPage,handle}
+}

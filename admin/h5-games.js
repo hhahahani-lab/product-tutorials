@@ -222,12 +222,14 @@
     }
   }).observe(section,{attributes:true,attributeFilter:['class']})
 
+  const esc = s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+  const access = createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now,info})
   const period = [['from','开始时间',null,'00:00:00'],['to','结束时间',null,'23:59:59']]
   const platform=['platform','游戏类型',platforms]
   const uid=['uid','用户ID'],userUid=['uid','用户UID'],gid=['gid','游戏ID']
   const sort=['order','盈利排序',['盈利正序','盈利倒序'],'盈利正序']
   const fields={
-    list:[gid,platform,['name','游戏名称'],['shown','是否显示',['否','是']],['level','访问级别',levels]],
+    list:[gid,platform,['name','游戏名称'],['shown','是否显示',['否','是']],['level','访问级别',levels],['region','地区',access.regions],['uid','UID']],
     record:[uid,...period,['status','游戏状态',['赢','输']]],
     games:[platform,...period],
     users:[userUid,platform,sort,...period],
@@ -236,7 +238,6 @@
     sends:[uid,['algorithm','算法',algorithms],['order','倍率排序',['升序','倒序']],...period],
     profit:[uid,sort,['algorithm','算法',['全部',...algorithms],'全部'],...period]
   }
-  const esc = s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;')
   function field([key,label,options,initial]){
     const isTime=options===null
     const value=query[key]??(isTime&&initial?date()+'T'+initial:initial||'')
@@ -251,6 +252,7 @@
       if(title===titles.list)return `<a href="#${paths.list}">${title}</a>`
       return `<span>${title}</span>`
     })
+    section.classList.toggle('hg-list',current==='list')
     section.innerHTML=`<div class="hg-path">${trail.join('<i>/</i>')}</div><div class="hg-summary"></div>
       <form class="hg-box" autocomplete="off">${fields[current].map(field).join('')}
         <div class="hg-buttons"><button type="submit"><i></i>搜索</button>
@@ -263,7 +265,7 @@
   const fmt=n=>Number(n).toLocaleString('en-US')
   const colors=['#914131','#8343a0','#aa6735','#5364bd','#1676a4','#057a81','#8358ba','#248451']
   function info(item,kind='游戏',tail=''){
-    return `<div class="hg-info"><span aria-hidden="true" style="--tile:${colors[item.id%8]}">${item.icon}</span><div>${kind}ID:${item.id}<br>名称:${item.name}${tail}</div></div>`
+    return `<div class="hg-info"><span aria-hidden="true" style="--tile:${colors[item.id%8]}">${item.icon}</span><div>${kind}ID:${item.id}<br><span class="hg-name-label">名称:</span>${item.name}${tail}</div></div>`
   }
   function account(u){
     return `<div class="hg-info hg-user"><span aria-hidden="true" style="--tile:${colors[u.uid%8]}">${u.name[0]}</span><div>${current==='coins'?'ID':'UID'}:${u.uid}<br>${current==='record'?'昵称':'名称'}:${u.name}</div></div>`
@@ -298,11 +300,12 @@
     const q=query
     let stats=[],headers,rows,values,csv
     if(current==='list'){
-      headers=['游戏信息','状态','最近开启时间','最近关闭时间','操作']
+      headers=[access.checkAll,'游戏信息','状态','开放范围','最近开启时间','最近关闭时间','操作']
       rows=games.filter(g=>(!q.gid||String(g.id)===q.gid)&&(!q.platform||g.platform===q.platform)
         &&(!q.name||g.name.toLowerCase().includes(q.name.toLowerCase()))&&(!q.shown||g.on===(q.shown==='是'))&&(!q.level||g.level===q.level))
-      values=g=>[info(g),`<button type="button" role="switch" aria-checked="${g.on}" aria-label="${g.name} ${g.id} 状态" data-op="switch" data-id="${g.id}"></button>`,
-        g.opened,g.closed,button('record',g.id,'☆&nbsp; 查看此流水记录')]
+      rows=access.filter(rows,q)
+      values=g=>[access.checkbox(g),info(g),`<button type="button" role="switch" aria-checked="${g.on}" aria-label="${g.name} ${g.id} 状态" data-op="switch" data-id="${g.id}"></button>`,
+        access.scope(g),g.opened,g.closed,`<div class="hg-links">${button('manage',g.id,'名单管理')}${button('record',g.id,'查看此流水记录')}</div>`]
     } else if(current==='record'){
       rows=filterRows(rounds.filter(r=>r.game===game))
       const bet=sum(rows,'bet'),win=sum(rows,'win')
@@ -349,6 +352,7 @@
     const q=Object.fromEntries(new FormData(section.querySelector('form')))
     for(const k in q)q[k]=q[k].trim()
     for(const k of ['from','to'])if(q[k]?.length===16)q[k]+=':00'
+    if(current==='list'&&q.uid&&!/^[1-9]\d*$/.test(q.uid)){toast('请输入有效的数字 UID');return false}
     if(q.from&&q.to&&q.from>q.to){toast('结束时间不能早于开始时间');return false}
     query=q
     if(resetPage)page=1
@@ -359,6 +363,7 @@
     result=report()
     section.querySelector('.hg-summary').innerHTML=result.stats.map(([name,v])=>`<div>${name}<b>${v}</b></div>`).join('')
     page=draw(section.querySelector('.hg-results'),result,page,size,current!=='games')
+    if(current==='list')access.bindPage()
     snapshots.set(location.hash.slice(1),{page,size,query})
   }
   function draw(el,model,p,n,paged=true){
@@ -423,18 +428,7 @@
     if(op==='reset'){query={};page=1;renderPage()}
     if(op==='export')exportRanking()
     if(op==='record')goto(recordPath(id))
-    if(op==='switch'){
-      const g=gameById.get(+id),action=g.on?'关闭':'开启'
-      show(action+'游戏',`<p>确定${action}「${g.name}」（游戏ID ${id}）吗？</p>
-        <footer><button data-dismiss>取消</button><button class="hg-confirm">确定</button></footer>`,true)
-      dialog.querySelector('.hg-confirm').onclick=()=>{
-        g.on=!g.on
-        g[g.on?'opened':'closed']=now()
-        dialog.close()
-        refresh()
-        toast('已'+action+' '+g.name)
-      }
-    }
+    if(current==='list')access.handle(op,id)
     if(op==='detail'){
       const row=result.rows.find(r=>r.entity.uid===id)
       show('详情','<div class="hg-detail"></div>')
