@@ -2,6 +2,8 @@
 
 V1 · [交互 Demo](index.html)
 
+[Events 分类展示 1.0](categories/PRD.md) · [分类 Demo](categories/index.html)
+
 ## 1. 活动 Tab
 
 - IM 顶部在 `Contacts` 后新增 `Events`，展示该用户可见的所有进行中活动 Banner。活动结束或下架后移出，列表为空时显示 `No ongoing events`。

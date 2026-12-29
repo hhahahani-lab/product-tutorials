@@ -104,3 +104,42 @@ dialog.pa-viewer{width:min(800px,94vw)}
 .pm-ad .pa-ops button:hover:not(:disabled){text-decoration:underline}
 .pm-ad .pa-ops button:disabled{cursor:not-allowed}
 @media(min-width:980px){.pm-ad :is(th,td):first-child:not(.pa-empty){position:sticky;left:0;z-index:1;box-shadow:4px 0 8px #24456b08}.pm-ad th:first-child{z-index:4!important}}
+
+/* IM Events categories and Banner assignments. */
+.pm-ad .pa-category-name,.pm-ad .pa-icon-change{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.pm-ad .pa-category-name span,.pm-ad .pa-icon-change span{display:grid;place-items:center;width:21px;height:21px;flex:none;font-size:18px;line-height:1}
+.pm-ad .pa-category-name img,.pm-ad .pa-icon-change img{width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.pm-ad .pa-category-name bdi{width:max-content;min-width:4.1em;max-width:148px;overflow-wrap:anywhere;white-space:normal;text-align:left}
+.pm-ad .pa-search:has([name=category]){container-type:inline-size;column-gap:12px}
+@container (min-width:1060px) and (max-width:1230px){
+  .pm-ad .pa-search:has([name=category]) .pa-filter{gap:6px}
+  .pm-ad .pa-search:has([name=category]) .pa-filter>span{min-width:58px}
+  .pm-ad .pa-search:has([name=category]) .pa-filter .pa-range{gap:5px}
+  .pm-ad .pa-search:has([name=category]) .pa-filter .pa-range input{width:132px}
+  .pm-ad .pa-search:has([name=category]) .pa-filter select[name=status]{width:125px}
+}
+.pa-groups .pa-scroll{max-height:clamp(265px,calc(100dvh - 318px),850px)}
+.pa-groups :is(th,td){padding:10px 9px}
+.pa-groups .pa-ops{min-width:60px}
+.pa-groups td:first-child{min-width:66px}
+.pa-groups td:nth-child(n+5):nth-child(-n+12){max-width:170px;white-space:normal;overflow-wrap:anywhere}
+.pa-groups input[role=switch]{appearance:none;position:relative;cursor:pointer;border:none;border-radius:12px;background:#c6ccd5;width:40px;height:21px;vertical-align:middle}
+.pa-groups input[role=switch]:checked{background:#3187ef}
+.pa-groups input[role=switch]:before{content:"";position:absolute;top:2px;left:2px;width:17px;height:17px;background:white;border-radius:50%}
+.pa-groups input[role=switch]:checked:before{left:21px}
+dialog.pa-categories{width:min(585px,96vw)}
+.pa-categories .pa-field{grid-template-columns:110px minmax(0,1fr);margin-bottom:13px}
+.pa-categories .pa-field:last-child{margin-bottom:0}
+.pa-categories .pa-drop{display:flex;align-items:center;gap:6px}
+.pa-categories .pa-icon-change{height:74px;flex:1;border:1px dashed #bdcde1;background:#fafcff;color:#6b7789;font-size:13px;gap:12px}
+.pa-categories .pa-icon-change.pa-dragging{background:#e6f2ff;border-color:#3187ef}
+.pa-categories .pa-icon-change b{color:#227ad9;font-weight:500}
+.pa-categories .pa-icon-change span{width:46px;height:46px;font-size:32px}
+.pa-categories .pa-drop .pa-red{border:0;padding:0 4px}
+@media(max-width:540px){.pa-categories .pa-field{grid-template-columns:1fr}.pa-categories .pa-duration{flex-wrap:wrap}.pa-categories .pa-drop{flex-wrap:wrap}}
+
+@media(min-width:980px){
+  .pa-groups :is(td,th):first-child{width:66px;max-width:66px}
+  .pa-groups :is(td,th):nth-child(2){position:sticky;left:66px;z-index:1;box-shadow:4px 0 8px #24456b08}
+  .pa-groups th:nth-child(2){z-index:4}
+}
