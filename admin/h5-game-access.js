@@ -13,15 +13,19 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
   const $$ = (sel,root=dialog)=>Array.from(root.querySelectorAll(sel))
   const validUID = id=>typeof id==='string' && /^[1-9]\d*$/.test(id)
   const distinct = items=>Array.from(new Set(items))
-  // Simulate one migration from the former shared settings. Each existing ID gets its own copy.
-  const initial = {areas:['巴基斯坦','印度','孟加拉'],allow:['820006','820008']}
-  const defaults = () => ({areas:[...initial.areas],allow:[...initial.allow]})
-  // 首页存量游戏示例，按游戏 ID 指定可见地区数和个人白名单人数。地区数为 0 表示不限。
+  // 存量游戏只复制一次个人名单，地区限制从空开始。以下全局地区与风控结果仅用于演示。
+  const importedUIDs=['820006','820008']
+  const globalRegions=new Set(['巴基斯坦'])
+  const blocked=new Set(['820001','820002','820004','820006'])
+  const partial=new Map([['820005',new Set([1078])]])
+  const legacyAreas=['巴基斯坦','印度','孟加拉']
+  const defaults=()=>({areas:[],allow:[...importedUIDs]})
+  // 首页十款展示运营调整后的配置，其他游戏展示迁移初始状态。
   const examples = new Map([
     [1206,[3,2]], [1169,[0,0]], [1164,[1,7]], [114,[0,2]], [1127,[5,12]],
     [111,[0,0]], [112,[8,1]], [113,[2,4]], [101,[10,0]], [102,[0,6]]
   ])
-  const sampleUIDs=distinct([...initial.allow,...users.map(u=>u.uid)])
+  const sampleUIDs=distinct([...importedUIDs,...users.map(u=>u.uid).filter(id=>!blocked.has(id)&&!partial.has(id))])
   const validRule = r=>r && Array.isArray(r.areas) && r.areas.every(a=>regions.includes(a))
     && Array.isArray(r.allow) && r.allow.every(validUID)
   let cache={}
@@ -33,14 +37,15 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
     const events=Array.isArray(prior.events)?prior.events.filter(e=>
       (e?.kind==='areas'||e?.kind==='allow')&&Array.isArray(e.values)&&typeof e.time==='string'):[]
     game.rule={areas:prior.areas,allow:prior.allow,events}
-    // 旧版会保存所有游戏的初始值。分项保留运营已编辑的配置。
-    if(examples.has(game.id)){
-      const [areaCount,uidCount]=examples.get(game.id)
-      const untouched=kind=>prior[kind].length===initial[kind].length
-        &&initial[kind].every(v=>prior[kind].includes(v))&&!events.some(e=>e.kind===kind)
-      if(untouched('areas'))game.rule.areas=regions.slice(0,areaCount)
-      if(untouched('allow'))game.rule.allow=sampleUIDs.slice(0,uidCount)
+    // 旧版会保存所有游戏的初始值。分项保留已编辑的名单和操作记录。
+    const [areaCount,uidCount]=examples.get(game.id)||[0,importedUIDs.length]
+    const original=(kind,seed)=>!events.some(e=>e.kind===kind)&&prior[kind].length===seed.length
+      &&seed.every(v=>prior[kind].includes(v))
+    if(!validRule(saved?.rule)||original('areas',legacyAreas)){
+      // KabulGrid 的演示范围不含全局加白地区，可对比跨地区访问。
+      game.rule.areas=game.id===1206?regions.slice(1,1+areaCount):regions.slice(0,areaCount)
     }
+    if(original('allow',importedUIDs))game.rule.allow=sampleUIDs.slice(0,uidCount)
     if(typeof saved?.on==='boolean'){
       game.on=saved.on
       for(const k of ['opened','closed'])if(/^(--|[0-9: -]{19})$/.test(saved[k]))game[k]=saved[k]
@@ -126,9 +131,14 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
     if(!g.on)return ''
     const {uid,region}=lookup
     const {areas,allow}=g.rule
-    if(uid&&allow.includes(uid))return '个人白名单命中'
-    if(!areas.length)return '不限地区'
-    return areas.includes(region)?'所在地区可见':''
+    if(uid&&allow.includes(uid))return '单款个人白名单'
+    if(areas.length&&!areas.includes(region))return ''
+    // 仅查地区时没有用户风控结果，只核对游戏配置。
+    if(!uid)return areas.length?'符合地区限制':'不限地区'
+    if(globalRegions.has(region))return '全局地区白名单'
+    if(!userRegions.has(uid)||blocked.has(uid))return ''
+    if(partial.has(uid))return partial.get(uid).has(g.id)?'风控允许该游戏':''
+    return '风控通过'
   }
   function filter(rows,q){
     lookup=q.uid||q.region?{uid:q.uid,region:q.region||userRegions.get(q.uid)}:null
@@ -145,9 +155,14 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
     if(!lookup)return
     const {uid,region}=lookup
     const label=[uid&&'UID '+uid,region].filter(Boolean).join(' · ')
-    const note=!uid?'仅显示该地区可见的已开启游戏，包含不限地区的游戏。输入 UID 可同时查询个人白名单。':
-      !region?'未获取到用户地区，仅显示不限地区或命中个人白名单的已开启游戏。选择地区可补充查询。':
-      '仅显示该地区可见或命中个人白名单的已开启游戏。'
+    let note
+    if(!uid)note='仅核对已开启游戏的地区配置。输入 UID 可模拟用户实际可见范围。'
+    else if(!region)note='缺少用户地区和风控结果，仅显示命中单款个人白名单的游戏。可选择地区补充查询。'
+    else if(globalRegions.has(region))note='模拟该地区已全局加白，可免风控。超出游戏可见地区时，仅单款个人白名单可放行。'
+    else if(!userRegions.has(uid))note='缺少模拟风控结果，仅显示命中单款个人白名单的游戏。'
+    else if(blocked.has(uid))note='模拟风控结果为全部不可见，仅显示命中单款个人白名单的游戏。'
+    else if(partial.has(uid))note='模拟风控仅允许部分不敏感游戏。单款个人白名单可额外放行。'
+    else note='模拟风控通过。仅显示符合地区条件或命中单款个人白名单的已开启游戏。'
     host.insertAdjacentHTML('afterbegin',`<div class="ga-lookup"><b>${esc(label)}</b>　${note}</div>`)
   }
   const countryPicker=`
@@ -250,7 +265,18 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
       `<div class="ga-target ga-single">${info(single)}<span class="ga-state" data-on="${single.on}">${single.on?'已开启':'已关闭'}</span></div>`
     show(heading,`<div class="ga-edit">
       ${description}
-      <p class="ga-hint">游戏开启后，仅所选地区可见。未配置时不限地区，个人白名单用户可跨地区访问。${off?'修改配置不会开启已关闭的游戏。':''}</p>
+      <p class="ga-hint">游戏开启后，只有单款个人白名单可跨地区。全局地区白名单仅免风控。${off?'修改配置不会开启已关闭的游戏。':''}</p>
+      <details class="ga-order">
+        <summary>查看校验顺序</summary>
+        <p>从上往下判断，满足一项即停止。不限地区时跳过第 3 步。</p>
+        <ol>
+          <li><b>游戏已关闭</b>所有用户均不可见。</li>
+          <li><b>命中单款个人白名单</b>直接放行，可跨地区且免风控。</li>
+          <li><b>超出可见地区（新增）</b>不可见，即使所在地区已全局加白。</li>
+          <li><b>命中全局地区白名单</b>免风控，允许访问。</li>
+          <li><b>其他用户</b>按原有风控判断该游戏是否可见。</li>
+        </ol>
+      </details>
       <div data-lists></div><div data-add-panel hidden></div><div data-review hidden></div>
       <div data-alert role="alert" hidden></div></div>`)
     const lists=$('[data-lists]'),add=$('[data-add-panel]'),review=$('[data-review]')
@@ -269,6 +295,7 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
     function stamp(event){
       return `${esc(event.operator)}<small>${esc(event.time)}</small>`
     }
+    const source=(kind,v)=>kind==='allow'&&importedUIDs.includes(v)?'历史导入':'示例配置'
     function showHistory(panel){
       const records=[]
       for(const g of items){
@@ -305,7 +332,7 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
         $('tbody',panel).innerHTML=rows.map(({g,kind,v,event})=>`<tr>
           ${batch?`<td>${esc(g.name)}<small>ID ${g.id}</small></td>`:''}<td>${names[kind]}</td>
           <td>${kind==='areas'?v+' '+codes[v]:v}</td>
-          <td>${!event?'历史导入':event.action==='add'?'添加':'移除'}</td>
+          <td>${!event?source(kind,v):event.action==='add'?'添加':'移除'}</td>
           <td class="ga-reason">${esc(event?.reason||'—')}</td><td>${event?stamp(event):'—'}</td></tr>`).join('')||
           `<tr><td colspan="${batch?6:5}" class="ga-empty">暂无匹配的操作记录</td></tr>`
         $('.ga-log',panel).scrollTop=0
@@ -346,7 +373,7 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
       function metadata(v){
         if(batch)return `<td>${counts.get(v)} / ${items.length}</td>`
         const event=latest.get(v)
-        return event?`<td class="ga-reason">${esc(event.reason)}</td><td>${stamp(event)}</td>`:'<td>—</td><td>历史导入<small>—</small></td>'
+        return event?`<td class="ga-reason">${esc(event.reason)}</td><td>${stamp(event)}</td>`:`<td>—</td><td>${source(key,v)}<small>—</small></td>`
       }
       panel.innerHTML=`
         <div class="ga-tools">
@@ -378,7 +405,7 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
         body.innerHTML=rows.map(v=>`<tr><td><input type="checkbox" aria-label="选择${v}" value="${v}"></td>
           <td>${v}</td>${areas()?`<td>${codes[v]}</td>`:''}${metadata(v)}
           <td><button class="hg-link" data-remove="${v}">移除</button></td></tr>`).join('')||
-          `<tr><td class="ga-empty" colspan="${5+Number(areas())-Number(batch)}">${q?'未找到匹配的记录':areas()?'未配置地区限制，游戏开启后全部地区可见':'暂无个人白名单记录'}</td></tr>`
+          `<tr><td class="ga-empty" colspan="${5+Number(areas())-Number(batch)}">${q?'未找到匹配的记录':areas()?'不限地区，仍按白名单和原有风控判断。':'暂无个人白名单记录'}</td></tr>`
         mark()
       }
       draw()
@@ -469,15 +496,15 @@ function createGameAccess({games,users,section,dialog,show,refresh,toast,esc,now
       if(!batch&&op==='add'&&!beforeCount)return save()
       const previous=title.textContent
       const removalHint=areas()?'若游戏仍有地区限制，只有个人白名单用户可从已移除的地区访问。':
-        '移除后，这些用户能否访问取决于游戏开关和地区可见限制。'
+        '移除后，将重新按游戏开关、地区限制、全局地区白名单和原有风控判断。'
       const describe=values=>areas()?areaScope(values):values.length+' 人'
       switchView(review,'确认'+verb+(areas()?'国家地区':'个人白名单'))
       review.innerHTML=`<div class="ga-review"><strong>${names[key]}</strong><span>${verb} · ${values.length} ${unit()}</span>
         <div>${values.map(fmt).join(areas()?'、':',')}</div>${reason?`<div>${reasonLabel()}　${esc(reason)}</div>`:''}</div>
         ${batch?`<p>已选 ${items.length} 款游戏，将修改 <b>${changes.size}</b> 款，其他游戏保持不变。</p>`:''}
         ${op==='remove'&&afterCount<changes.size?`<p class="ga-hint">${removalHint}</p>`:''}
-        ${afterCount?`<p class="ga-warning">${afterCount} 款游戏将解除地区限制。游戏开启后，所有地区均可见。</p>`:''}
-        ${beforeCount?`<p class="ga-warning">${beforeCount} 款游戏将从不限地区改为仅所选地区可见。个人白名单用户仍可跨地区访问。</p>`:''}
+        ${afterCount?`<p class="ga-warning">${afterCount} 款游戏将解除地区限制，仍按白名单和原有风控判断。</p>`:''}
+        ${beforeCount?`<p class="ga-warning">${beforeCount} 款游戏将开始限制地区。所选地区以外，仅单款个人白名单用户可访问。</p>`:''}
         <div class="ga-changes"><table><thead><tr><th>游戏</th><th>修改前</th><th>修改后</th></tr></thead><tbody>
         ${changedGames.map(g=>`<tr><td>${g.name}（${g.id}）</td><td>${describe(g.rule[key])}</td><td>${describe(updated(g))}</td></tr>`).join('')}
         </tbody></table></div>${footer(op==='remove'?'确认移除':'确认保存',op==='remove'?'返回列表':'返回修改')}`

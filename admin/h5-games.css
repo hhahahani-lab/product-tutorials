@@ -161,6 +161,14 @@
 .ga-names summary {color:#2377da;cursor:pointer;font-size:13px}
 .ga-names div {display:flex;flex-wrap:wrap;gap:6px 14px;max-height:105px;overflow:auto;margin-top:6px;font-size:12px;color:#53637b}
 .ga-hint,.ga-count {font-size:13px;color:#65758c;line-height:1.65;margin:7px 0 0}
+.ga-order {margin-top:6px;font-size:13px;color:#53617a;line-height:1.65}
+.ga-order summary {width:fit-content;cursor:pointer;color:#2377da}
+.ga-order p {margin:8px 0 0;padding:10px 14px 4px;background:#f5f8fd}
+.ga-order ol {margin:0;padding:0 14px 10px 34px;background:#f5f8fd}
+.ga-order li {padding-block:3px}
+.ga-order li::marker {color:#2377da;font-weight:600}
+.ga-order b {display:inline-block;width:11em;font-weight:600;color:#303f57}
+@media(max-width:580px) {.ga-order b {display:block;width:auto}}
 .ga-part,[data-review] {border-top:1px solid #e7ebf1;margin-top:16px;padding-top:16px}
 .ga-tabs {gap:28px;margin:18px 0;border-bottom:1px solid #e1e7f0}
 .ga-tabs button {padding:0 2px;height:38px;border:0;border-radius:0;border-bottom:2px solid transparent;color:#53617a}
