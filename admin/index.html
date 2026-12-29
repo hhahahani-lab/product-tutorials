@@ -4146,7 +4146,7 @@ openMember=function(id){const m=members.find(x=>x.id===id);if(!m)return;if(m.rol
   }
   function amountOf(x){ return Number(x?.final||0); }
   function personalAddressFinal(x){ return `个人 UID ${x?.uid||x?.agencyUid||'—'}`; }
-  function traderRateFinal(n){ return Number(n||0)>=2000 ? 20300 : 19040; }
+  function traderRateFinal(n){ return Number(n||0)>=2000 ? 20300 : 20160; }
   function isTraderEffective(x){
     const n=amountOf(x);
     return n>=10 && configured(x)===CT;
@@ -5472,7 +5472,7 @@ document.querySelectorAll('[data-ct-view]').forEach(function(button){
   const rcGlobalSkus=[{id:'SKU-001',usd:1,sort:1,visible:true,used:true},{id:'SKU-005',usd:5,sort:2,visible:true,used:true},{id:'SKU-010',usd:10,sort:3,visible:true,used:true},{id:'SKU-020',usd:20,sort:4,visible:true,used:true},{id:'SKU-050',usd:50,sort:5,visible:true,used:true},{id:'SKU-100',usd:100,sort:6,visible:true,used:true}];
   const rcOverrides={PK:{'SKU-001':{visible:false},'SKU-010':{localPrice:2799}},IN:{'SKU-005':{localPrice:419}},BD:{},NG:{'SKU-001':{visible:false}},EG:{}};
   const rcExtras={PK:[{id:'PK-500',usd:500/282,sort:1.5,visible:true,localPrice:500,used:true}],IN:[],BD:[],NG:[],EG:[]};
-  const rcRules={SELF:[{min:100,bonus:40},{min:500,bonus:42},{min:1000,bonus:44},{min:2000,bonus:45}],SALARY:[{min:5,bonus:36},{min:2000,bonus:45}],H5:[{min:1,bonus:0},{min:5,bonus:2},{min:10,bonus:4},{min:20,bonus:7},{min:50,bonus:10},{min:100,bonus:14}]};
+  const rcRules={SELF:[{min:100,bonus:40},{min:500,bonus:42},{min:1000,bonus:44},{min:2000,bonus:45}],SALARY:[{min:5,bonus:44},{min:2000,bonus:45}],H5:[{min:1,bonus:0},{min:5,bonus:2},{min:10,bonus:4},{min:20,bonus:7},{min:50,bonus:10},{min:100,bonus:14}]};
   const rcHistory=[{time:'刚刚',item:'Salary Payout 规则',change:'新增 $5 / 36% 与 $2,000 / 45% 档位 · V5',operator:'Current Admin'},{time:'刚刚',item:'Self Top-up 规则',change:'沿用原币商进货返币档位',operator:'Current Admin'},{time:'08/28 02:30',item:'PKR 内部汇率',change:'280 → 282',operator:'Admin A'},{time:'08/27 18:10',item:'Self Top-up 规则',change:'更新至 V3',operator:'Admin B'}];
   let rcScope='GLOBAL',rcRuleType='SELF',rcEditSku=null,rcEditFx=null,rcEditCountry=null,rcStatusCountry=null;
   let rcSkuDraftMode='EDIT';
@@ -6874,7 +6874,7 @@ body:not([data-business-view="HQ"]) #ctBackendAddBtn,body:not([data-business-vie
   };
 
   /* -------------------- 4. Payment methods -------------------- */
-  function normalizeConfiguredMethod(v){if(v==='薪资转金币')return PERSONAL_ACCOUNT;if(v==='币商充值')return COIN_TRADER;return ['USDT','银行','电子钱包',PERSONAL_ACCOUNT,'Coins',COIN_TRADER].includes(v)?(v==='Coins'?PERSONAL_ACCOUNT:v):'USDT'}
+  function normalizeConfiguredMethod(v){if(v==='薪资转金币')return PERSONAL_ACCOUNT;if(v==='币商充值')return COIN_TRADER;return ['USDT','银行','电子钱包',PERSONAL_ACCOUNT,'Coins',COIN_TRADER,'My Coin Trader Account'].includes(v)?(v==='Coins'?PERSONAL_ACCOUNT:v):'USDT'}
   function personalAddress(x){return `个人 UID ${x.uid||x.agencyUid||'—'}`}
   function normalizeBillRow(x){
     if(!x)return;x.payType=normalizeConfiguredMethod(x.payType);x.configuredPayType=x.payType;
@@ -6911,7 +6911,7 @@ body:not([data-business-view="HQ"]) #ctBackendAddBtn,body:not([data-business-vie
 
   /* -------------------- 5. Coin payout -------------------- */
   function isCoinTraderConfigured(x){return normalizeConfiguredMethod(x?.configuredPayType||x?.payType)===COIN_TRADER}
-  function coinTraderRate(amount){return Number(amount||0)>=2000?20300:19040}
+  function coinTraderRate(amount){return Number(amount||0)>=2000?20300:20160}
   function payoutCoins(x,amount=x?.final){const n=Number(amount||0);return Math.round(n*(isCoinTraderConfigured(x)?coinTraderRate(n):20000))}
   function payoutRuleText(x,amount=x?.final){return isCoinTraderConfigured(x)?`币商代收薪资政策 · ${coinTraderRate(amount).toLocaleString()} Coins/$`:'个人账户 · 1 USD = 20,000 Coins'}
   function coinKey(type,uid){return `${type}:${uid}`}
@@ -7990,8 +7990,8 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     if(!boxes.length)return batchCoinBase();
     const rows=boxes.map(b=>{const raw=b.dataset.coinKey||'',idx=raw.indexOf(':');const type=raw.slice(0,idx),uid=raw.slice(idx+1),x=getBill(type,uid);return {type,uid,x}}).filter(r=>r.x&&(!window.canIssueCoinBill||canIssueCoinBill(r.type,r.x)));
     if(!rows.length)return toast('请先勾选可发放的金币结算单');
-    const total=round2(rows.reduce((s,r)=>s+Number(r.x.final||0),0)),totalCoins=rows.reduce((sum,r)=>sum+(r.type==='agencyWeekly'&&splitBill(r.x)?buildAgencyPayoutDetails(r.x).reduce((ss,d)=>ss+Number(d.coinsAmount||0),0):(String(r.x.configuredPayType||r.x.payType)==='Coin Trader Top-up'?Math.round(Number(r.x.final||0)*(Number(r.x.final||0)>=2000?20300:19040)):Math.round(Number(r.x.final||0)*PERSONAL_COIN_RATE))),0),detailCount=rows.reduce((n,r)=>n+(r.type==='agencyWeekly'&&splitBill(r.x)?buildAgencyPayoutDetails(r.x).length:1),0);
-    openModal('批量发放金币',`<div class="note"><b>将发放 ${rows.length} 张账单，共 ${detailCount} 条实际 Payout。</b><br>低于 $5 的账单统一按 <b>1 USD = 20,000 Coins</b> 发至个人 Coins 账户；Coin Trader Top-up 仅在金额 ≥ $5 时生效，并按币商代收薪资政策计算；低于 $5 的 Agency Bill 按一期规则拆分发放。</div><div class="coinBatchMeta"><div><span>账单数</span><b>${rows.length} 张</b></div><div><span>Payout 数</span><b>${detailCount} 条</b></div><div><span>Settlement Salary 合计</span><b>${money(total)}</b></div><div><span>发放 Coins 合计</span><b>${fmt(totalCoins)}</b></div></div>`,'确认批量发放',()=>{rows.forEach(r=>{if(r.type==='agencyWeekly'&&splitBill(r.x)){completeAgencySplitPayout(r.x)}else{r.x.payout='Paid';r.x.coinIssuedAt=nowText();r.x.coinIssuedBy='Current Admin';r.x.coinTxnId=`COIN-${Date.now()}-${r.x.uid}`;r.x.coinAmount=(String(r.x.configuredPayType||r.x.payType)==='Coin Trader Top-up'?Math.round(Number(r.x.final||0)*(Number(r.x.final||0)>=2000?20300:19040)):Math.round(Number(r.x.final||0)*PERSONAL_COIN_RATE))}});closeModal();renderSettlement();updatePendingCounters();toast(`已完成 ${detailCount} 条实际 Payout`)})
+    const total=round2(rows.reduce((s,r)=>s+Number(r.x.final||0),0)),totalCoins=rows.reduce((sum,r)=>sum+(r.type==='agencyWeekly'&&splitBill(r.x)?buildAgencyPayoutDetails(r.x).reduce((ss,d)=>ss+Number(d.coinsAmount||0),0):(String(r.x.configuredPayType||r.x.payType)==='Coin Trader Top-up'?Math.round(Number(r.x.final||0)*(Number(r.x.final||0)>=2000?20300:20160)):Math.round(Number(r.x.final||0)*PERSONAL_COIN_RATE))),0),detailCount=rows.reduce((n,r)=>n+(r.type==='agencyWeekly'&&splitBill(r.x)?buildAgencyPayoutDetails(r.x).length:1),0);
+    openModal('批量发放金币',`<div class="note"><b>将发放 ${rows.length} 张账单，共 ${detailCount} 条实际 Payout。</b><br>低于 $5 的账单统一按 <b>1 USD = 20,000 Coins</b> 发至个人 Coins 账户；Coin Trader Top-up 仅在金额 ≥ $5 时生效，并按币商代收薪资政策计算；低于 $5 的 Agency Bill 按一期规则拆分发放。</div><div class="coinBatchMeta"><div><span>账单数</span><b>${rows.length} 张</b></div><div><span>Payout 数</span><b>${detailCount} 条</b></div><div><span>Settlement Salary 合计</span><b>${money(total)}</b></div><div><span>发放 Coins 合计</span><b>${fmt(totalCoins)}</b></div></div>`,'确认批量发放',()=>{rows.forEach(r=>{if(r.type==='agencyWeekly'&&splitBill(r.x)){completeAgencySplitPayout(r.x)}else{r.x.payout='Paid';r.x.coinIssuedAt=nowText();r.x.coinIssuedBy='Current Admin';r.x.coinTxnId=`COIN-${Date.now()}-${r.x.uid}`;r.x.coinAmount=(String(r.x.configuredPayType||r.x.payType)==='Coin Trader Top-up'?Math.round(Number(r.x.final||0)*(Number(r.x.final||0)>=2000?20300:20160)):Math.round(Number(r.x.final||0)*PERSONAL_COIN_RATE))}});closeModal();renderSettlement();updatePendingCounters();toast(`已完成 ${detailCount} 条实际 Payout`)})
   };
 
   const payoutRecordBase=window.openCoinPayoutRecord;
@@ -8090,11 +8090,13 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
   };
   const configured=x=>normalize(x?.configuredPayType ?? x?.payType);
   const personalAddress=x=>`个人 UID ${x?.uid||x?.agencyUid||'—'}`;
-  const traderRate=x=>n(x)>=2000?20300:19040;
+  const traderRate=x=>n(x)>=2000?20300:20160;
 
   function actualMethod(x){
     if(low(x)) return COINS;
     const c=configured(x);
+    // Use the existing inventory payout flow, keeping the owner method on the bill.
+    if(c==='My Coin Trader Account') return CT;
     if(!c) return COINS; // no Preferred => system fallback
     return c;
   }
@@ -8157,6 +8159,13 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     mmValid.finance='Published';mmValid.bill='Confirmed';mmValid.payout='Unpaid';
   }
 
+  const ownManager=managementMonthlySettlement.find(x=>String(x.uid)==='540001');
+  if(ownManager){
+    ownManager.configuredPayType=ownManager.payType='My Coin Trader Account';
+    ownManager.payAddress=ownManager.name+' · ID '+ownManager.uid;
+    ownManager.paymentDetails={'Coin Trader Nickname':ownManager.name,'Coin Trader ID':String(ownManager.uid)};
+    ownManager.finance='Published'; ownManager.bill='Confirmed'; ownManager.payout='Unpaid';
+  }
   const mmFallback=managementMonthlySettlement.find(x=>String(x.uid)==='510026');
   if(mmFallback){
     mmFallback.configuredPayType='';mmFallback.payType='';
@@ -8302,7 +8311,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     if(actualMethod(x)===CT && !traderValid(x)){
       autoReturnForTrader(type,x);
       renderSettlement();updatePendingCounters();
-      return toast('Coin Trader 校验失败，账单已自动退回');
+      return toast(x.configuredPayType==='My Coin Trader Account' ? '币商资格失效，账单已退回，请收款人重新选择收款方式' : 'Coin Trader 校验失败，账单已自动退回');
     }
 
     openModal('发放金币',
@@ -8395,10 +8404,12 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
 
   function configuredCell(x){
     const v=getConfigured(x);
+    if(v==='My Coin Trader Account') return '币商账户充值';
     return v ? `<span>${v}</span>` : '<span class="muted">Not set</span>';
   }
   function actualCell(x){
     const v=actual(x);
+    if(v===CT && getConfigured(x)==='My Coin Trader Account') return '币商账户充值';
     let tip='';
     if(Number(x?.final)>0&&Number(x?.final)<5) tip='低于 $5，系统自动转金币';
     else if(!getConfigured(x)&&v===COINS) tip='未设置 Preferred，系统兜底';
@@ -8651,7 +8662,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
       : (x?.payAddress||`个人 UID ${x?.uid||'—'}`);
   }
   function rate(x){
-    if(actual(x)===CT) return Number(x?.final||0)>=2000 ? 20300 : 19040;
+    if(actual(x)===CT) return Number(x?.final||0)>=2000 ? 20300 : 20160;
     return PERSONAL_RATE;
   }
   function coins(x){ return Math.round(Number(x?.final||0)*rate(x)); }
@@ -8675,7 +8686,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     x.paymentDetailsVersion=(x.paymentDetailsVersion||0)+1;
     x.paymentMessage={
       title:'Salary Bill Returned',
-      body:'Your Coin Trader Top-up payment method is no longer available. Please update it to receive your payout.',
+      body:x.configuredPayType==='My Coin Trader Account' ? salaryDemo.ownReturn : 'Your Coin Trader Top-up payment method is no longer available. Please update it to receive your payout.',
       type, uid:x.uid
     };
     x.coinTraderReturnReason='Coin Trader validation failed before payout';
@@ -8747,7 +8758,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     if(actual(x)===CT && !traderValid(x)){
       autoReturn(type,x);
       renderSettlement(); updatePendingCounters();
-      return toast('Coin Trader 校验失败，账单已自动退回');
+      return toast(x.configuredPayType==='My Coin Trader Account' ? '币商资格失效，账单已退回，请收款人重新选择收款方式' : 'Coin Trader 校验失败，账单已自动退回');
     }
 
     if(lowAgent(type,x)){
@@ -8770,7 +8781,11 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
         <div><span>发放 Coins</span><b>${fmt(coins(x))}</b></div>
       </div>`,
       '确认发放',
-      ()=>{completeNormal(type,x);closeModal();renderSettlement();updatePendingCounters();toast('金币已发放')}
+      ()=>{
+        if(!window.canIssueCoinBill(type,x)) return toast('当前账单不满足发放金币条件');
+        if(!traderValid(x)){autoReturn(type,x);closeModal();renderSettlement();updatePendingCounters();return toast('币商账户已失效，账单已退回')}
+        completeNormal(type,x);closeModal();renderSettlement();updatePendingCounters();toast('金币已发放')
+      }
     );
   };
 
@@ -8981,7 +8996,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     return type==='agencyWeekly' && Number(x?.final)>0 && Number(x?.final)<5;
   }
   function traderRateV98(x){
-    return Number(x?.final||0)>=2000 ? 20300 : 19040;
+    return Number(x?.final||0)>=2000 ? 20300 : 20160;
   }
   function rowCoinsV98(type,x){
     if(isLowAgentV98(type,x)) return Math.round(Number(x?.final||0)*PERSONAL_RATE);
@@ -8993,7 +9008,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
       .map(box=>{
         const [type,uid]=box.dataset.coinKey.split(':');
         const x=resolveBillV98(type,uid);
-        return {type,uid,x,bill:x,box,amount:x?.final,method:x ? actualV98(x) : '',
+        return {type,uid,x,bill:x,box,amount:x?.final,method:x?.configuredPayType==='My Coin Trader Account' && actualV98(x)===CT ? '币商账户充值' : x ? actualV98(x) : '',
           account:x ? actualSettlementAddress(x) : '',coins:x ? rowCoinsV98(type,x) : 0,stamp:JSON.stringify(x)};
       }).filter(row=>row.x && window.canIssueCoinBill?.(row.type,row.x));
 
@@ -9018,7 +9033,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
             r.x.paymentDetailsVersion=(r.x.paymentDetailsVersion||0)+1;
             r.x.paymentMessage={
               title:'Salary Bill Returned',
-              body:'Your Coin Trader Top-up payment method is no longer available. Please update it to receive your payout.',
+              body:r.x.configuredPayType==='My Coin Trader Account' ? salaryDemo.ownReturn : 'Your Coin Trader Top-up payment method is no longer available. Please update it to receive your payout.',
               type:r.type,uid:r.x.uid
             };
             returned++;
@@ -9115,13 +9130,13 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
       : (x.payAddress || '—');
 
     const rate = actual === 'Coin Trader Top-up'
-      ? (Number(x.final || 0) >= 2000 ? 20300 : 19040)
+      ? (Number(x.final || 0) >= 2000 ? 20300 : 20160)
       : 20000;
 
     openDrawer('金币发放记录',
       `<div class="detailHero">
         <div class="avatar">C</div>
-        <div><h3>${x.name}</h3><p>UID ${x.uid} · ${actual}</p></div>
+        <div><h3>${x.name}</h3><p>UID ${x.uid} · ${x.configuredPayType==='My Coin Trader Account'?'币商账户充值':actual}</p></div>
       </div>
       <div class="detailSec">
         <div class="coinRecordGrid">
@@ -9212,7 +9227,7 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
   }
 
   function payoutRate(x){
-    if(actualMethod(x)===CT) return Number(x?.final||0)>=2000 ? 20300 : 19040;
+    if(actualMethod(x)===CT) return Number(x?.final||0)>=2000 ? 20300 : 20160;
     return 20000;
   }
 
@@ -9383,13 +9398,13 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
       : (x?.payAddress || '—');
 
     const rate = actual === 'Coin Trader Top-up'
-      ? (Number(x.final || 0) >= 2000 ? 20300 : 19040)
+      ? (Number(x.final || 0) >= 2000 ? 20300 : 20160)
       : 20000;
 
     openDrawer('金币发放记录',
       `<div class="detailHero">
         <div class="avatar">C</div>
-        <div><h3>${x.name}</h3><p>UID ${x.uid} · ${actual}</p></div>
+        <div><h3>${x.name}</h3><p>UID ${x.uid} · ${x.configuredPayType==='My Coin Trader Account'?'币商账户充值':actual}</p></div>
       </div>
       <div class="detailSec">
         <div class="coinRecordGrid">
@@ -9514,11 +9529,11 @@ publishBill=function(type,uid){const x=getBill(type,uid);if(!x)return;const reco
     const d=x.paymentDetails||{};
     const traderName=d['Coin Trader Nickname'] || String(x.payAddress||'').split('·')[0]?.trim() || '—';
     const traderId=d['Coin Trader ID'] || (String(x.payAddress||'').match(/ID\s*([A-Za-z0-9_-]+)/i)?.[1]) || '—';
-    const rate=Number(x.final||0)>=2000?20300:19040;
+    const rate=Number(x.final||0)>=2000?20300:20160;
     const coins=x.coinAmount || Math.round(Number(x.final||0)*rate);
 
     const meta=`<div class="payoutDetailUnifiedMeta">
-      <span>Coin Trader Inventory</span>
+      <span>${x.configuredPayType==='My Coin Trader Account'?'币商账户充值':'Coin Trader Inventory'}</span>
       <span>折算档位：<b>1 USD = ${rate.toLocaleString()} Coins</b></span>
     </div>`;
 
@@ -9889,7 +9904,12 @@ function cells(r){const t=trader(r.uid);return [t.name+' · '+t.uid,r.type,(r.am
 function renderLogs(){if(!$('#depLogs'))return;$('#depTotal').textContent=api.traders.filter(visible).reduce((sum,t)=>sum+Number(t.depositBalance||0),0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});$('#depTotalLabel').textContent=api.currentMode()==='hq'?'平台存量币商保证金（$）':'所属币商保证金（$）';$('#depLogs').innerHTML=rows().map(r=>'<tr>'+cells(r).map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="11" class="depEmpty">暂无保证金流水记录</td></tr>';}
 tabs.querySelectorAll('button').forEach(btn=>btn.onclick=()=>{activeTab=btn.dataset.depTab;panels.forEach(p=>p.hidden=activeTab!=='stock');panel.hidden=activeTab!=='deposit';tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('primary',b===btn));renderLogs();});function validPeriod(){const from=$('#depFrom').value,to=$('#depTo').value;if(from&&to&&from>to){toast('开始时间不能晚于结束时间');return false;}return true;}$('#depSearch').onclick=()=>{if(validPeriod())renderLogs();};$('#depReset').onclick=()=>{$('#depKw').value='';$('#depType').value='';$('#depStatus').value='';$('#depFrom').value='';$('#depTo').value='';renderLogs();};$('#depExport').onclick=()=>{if(!validPeriod())return;const csv=[['币商','原因','变动金额 USD','变动前余额','变动后余额','实际支付金额 / 币种','支付方式','第三方订单号','状态','操作人','时间'],...rows().map(cells)].map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='deposit-records.csv';a.click();URL.revokeObjectURL(a.href);};
 document.querySelectorAll('.ctModeSelect').forEach(el=>el.addEventListener('change',()=>{patch();renderLogs();}));
-window.ctDepositEligible=x=>{if(x?.coinTraderAvailable===false)return false;const d=x?.paymentDetails||{},id=d['Coin Trader ID']||String(x?.payAddress||'').match(/ID\s*([A-Za-z0-9_-]+)/i)?.[1];const t=trader(id);return !!t&&t.status==='Active'&&t.depositState==='enabled';};
+window.ctDepositEligible=x=>{
+  if ((x?.configuredPayType??x?.payType)==='My Coin Trader Account') {
+    const uid=String(x.uid);
+    return x.final>=5 && salaryDemo.ownActive(uid) && x.paymentDetails?.['Coin Trader ID']===uid && x.payAddress?.endsWith('ID '+uid);
+  }
+  if(x?.coinTraderAvailable===false)return false;const d=x?.paymentDetails||{},id=d['Coin Trader ID']||String(x?.payAddress||'').match(/ID\s*([A-Za-z0-9_-]+)/i)?.[1];const t=trader(id);return !!t&&t.status==='Active'&&t.depositState==='enabled';};
 window.__ctDeposit={config,logs,events,action,eligible:window.ctDepositEligible,render:refresh};
 init();patch();renderLogs();new MutationObserver(changes=>{const baseChange=changes.some(c=>[...c.addedNodes,...c.removedNodes].some(n=>n.nodeType===1&&!n.hasAttribute('data-dep-empty')));if(baseChange)patch();}).observe($('#ctTBody'),{childList:true});
 return true;
@@ -9987,8 +10007,8 @@ open();
 </script>
 
 <link rel="stylesheet" href="host-salary-collection.css?v=20261106">
-<script src="../assets/salary-demo-store.js?v=20261107-linked5"></script>
-<script src="host-salary-collection.js?v=20261119-batch3"></script>
+<script src="../assets/salary-demo-store.js?v=own-trader-v1"></script>
+<script src="host-salary-collection.js?v=own-trader-v1"></script>
 
 <style id="activity-config-style">
 #view-activityConfig{color:var(--text,#26344b)}

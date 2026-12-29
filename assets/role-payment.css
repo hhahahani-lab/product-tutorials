@@ -84,3 +84,17 @@ body.salaryTheme #modal:has(.salaryBillDialog) .modalClose { display:none; }
 body.salaryTheme #dataConfirmOverlay .payActions #dataConfirmAction[data-action="reject"] { background:#ba435d!important; border-color:#ba435d!important; }
 
 .onlineMethodIcon.agency { background:#408af7; }
+
+.onlineMethodList .inventoryNotice {margin:-2px 4px 0;color:#dfcee9;line-height:1.5;font-size:12px}
+.onlineMethodIcon.ownInventory {background:linear-gradient(135deg,#ad81ff,#7048dc);color:white}
+#paymentMethodSheet .onlinePaymentPanel {overscroll-behavior:contain;scrollbar-width:none}
+#paymentMethodSheet .onlineMethodName {overflow-wrap:anywhere}
+#paymentMethodSheet .onlineMethod:has(.ownInventory)::after {content:'›';font-size:26px;margin-left:2px;visibility:hidden}
+@media(max-height:720px){
+ #paymentMethodSheet .onlineMethodList {gap:6px}
+ #paymentMethodSheet .onlineMethod {min-height:62px;padding-block:7px}
+ #paymentMethodSheet .onlinePaymentHeader {padding-bottom:12px}
+}
+#paymentMethodSheet .onlineMethod small {font-size:12px}
+.salaryDecisionRows > div > strong {max-width:62%;font-size:14px;font-weight:500}
+.salaryDecisionCard {scrollbar-width:none;overscroll-behavior:contain}

@@ -75,7 +75,7 @@ window.collectionUI = (() => {
     const personalCoins = !trader && isLowAmount(agencyAmount(bill));
     if(host.paymentOverride && bill.status !== 1){
       const route=host.paymentOverride;
-      return `<div class="agencyBillPaymentMeta collectionPaymentMeta"><div><b>${escape(route.method)}</b><span>Payment</span></div><div><b>${['Coin Trader Top-up','Coins'].includes(route.method)?'Coins':'USD'}</b><span>Currency</span></div><div class="wideMeta"><b>${escape(route.receiver)}</b><span>Receiving account</span></div></div>`;
+      return `<div class="agencyBillPaymentMeta collectionPaymentMeta"><div><b>${escape(route.method)}</b><span>Payment</span></div><div><b>${['Coin Trader Top-up',salaryDemo.ownMethod,'Coins'].includes(route.method)?'Coins':'USD'}</b><span>Currency</span></div><div class="wideMeta"><b>${escape(route.receiver)}</b><span>Receiving account</span></div></div>`;
     }
     const method = amount === 0 ? '—' : personalCoins ? 'Coins' : trader ? 'Coin Trader Top-up' : 'Paid via Agency';
     const receiver = amount === 0 ? '—' : personalCoins ? `ID ${host.id}`
@@ -89,18 +89,32 @@ window.collectionUI = (() => {
 
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const rateText = amount => '1 USD = ' + salaryDemo.salaryRate(amount).toLocaleString('en-US') + ' Coins';
+  function exchangeRate(bill) {
+    const amount = payoutAmount(bill);
+    if (payment(bill).method !== salaryDemo.ownMethod || amount < 5) return '';
+    return `<div class="wideMeta inventoryRate"><b>${rateText(amount)}</b><span>Exchange Rate</span></div>`;
+  }
   function payment(bill) {
     const amount = payoutAmount(bill);
     if (amount === 0) return {method:'—',payee:'—'};
     const pending = (bill.status ?? bill.settlement) === 1;
-    if (!pending) return {method:bill.method || '—',payee:bill.payee || '—'};
+    if (!pending && !bill.splitReturn) return {method:bill.method || '—',payee:bill.payee || '—'};
     if (isLowAmount(amount)) {
       if (Array.isArray(bill.hostEntries) || Array.isArray(bill.hosts)) return lowAgencyPayment(bill);
       return {method:'Coins',payee:bill.ownerUid || '10032846',version:'coins'};
     }
-    return window.payoutUI?.selectedAccount() || {method:'—',payee:'—'};
+    const selected = window.payoutUI?.selectedAccount();
+    if (selected?.method === salaryDemo.ownMethod && bill.ownerUid && selected.payee !== 'ID ' + bill.ownerUid) return {method:'—',payee:'—'};
+    return selected || {method:'—',payee:'—'};
   }
   function rejectionNote(bill) {
+    if (bill.splitReturn) {
+      return '<div class="billRejectionReason" role="status"><b>Agency payout returned</b><span>Choose another payment method for your agency payout. Separate host payouts are unaffected.</span></div>';
+    }
+    if (bill.ownReturned && bill.status===1) {
+      return `<div class="billRejectionReason" role="status"><b>Salary Bill Returned</b><span>${salaryDemo.ownReturn}</span></div>`;
+    }
     return bill.rejectionReason ? `<p class="billRejectionReason"><b>Rejection reason</b><span>${escape(bill.rejectionReason)}</span></p>` : '';
   }
   function showMissingPayment() {
@@ -136,14 +150,17 @@ window.collectionUI = (() => {
   }
   function openDecision(bill, status, notify, onSubmit) {
     const statusKey = 'settlement' in bill ? 'settlement' : 'status';
-    if (bill[statusKey] !== 1 || bill.published === false) return;
+    const canConfirm = () => bill.published !== false && (bill[statusKey] === 1 || (bill.splitReturn && status === 2));
+    if (!canConfirm()) return;
     const version = billVersion(bill);
     const total = bill.shouldPay ?? bill.total;
     const agencyBill = Array.isArray(bill.hostEntries) || Array.isArray(bill.hosts);
     const payout = agencyBill ? agencyAmount(bill) : total;
     const coins = isLowAmount(payout);
-    const selection = coins ? payment(bill) : window.payoutUI.selectedAccount();
+    const current = payment(bill);
+    const selection = current.method === '—' ? null : current;
     const missingPayment = showMissingPayment;
+    if (status === 2 && bill.ownReturned && !selection) { openPaymentMethodSheet(); return; }
     if (status === 2 && payout > 0 && !selection) { missingPayment(); return; }
     const reject = status === 3;
     document.getElementById('salaryDecisionOverlay')?.remove();
@@ -151,13 +168,15 @@ window.collectionUI = (() => {
     overlay.id = 'salaryDecisionOverlay';
     overlay.className = 'salaryDecisionOverlay';
     overlay.innerHTML = `<section class="salaryDecisionCard" role="dialog" aria-modal="true" aria-labelledby="salaryDecisionTitle">
-      <h2 id="salaryDecisionTitle">${reject ? 'Reject' : 'Confirm'} Salary Bill</h2>
+      <h2 id="salaryDecisionTitle">${bill.splitReturn ? 'Confirm Agency Payout' : reject ? 'Reject Salary Bill' : 'Confirm Salary Bill'}</h2>
       <div class="salaryDecisionRows">
-        <div><span>Settlement Amount</span><b>${money(total)}</b></div>
-        ${agencyBill && traderAmount(bill) > 0 ? `<div><span>Host-selected Coin Trader</span><b class="salaryDecisionSecondaryAmount">${money(traderAmount(bill))}</b></div><div><span>Agency Payout</span><b>${money(payout)}</b></div>` : ''}
+        <div><span>${bill.splitReturn ? 'Agency Payout' : 'Settlement Amount'}</span><b>${money(bill.splitReturn ? payout : total)}</b></div>
+        ${!bill.splitReturn && agencyBill && traderAmount(bill) > 0 ? `<div><span>Host-selected Coin Trader</span><b class="salaryDecisionSecondaryAmount">${money(traderAmount(bill))}</b></div><div><span>Agency Payout</span><b>${money(payout)}</b></div>` : ''}
         <div><span>Payment</span><strong>${escape(payout === 0 ? '—' : selection?.method || '—')}</strong></div>
+        ${!reject && selection?.method === salaryDemo.ownMethod ? `<div><span>Coin Trader ID</span><strong>${escape(selection.payee.slice(3))}</strong></div>
+        <div><span>Exchange Rate</span><strong>${rateText(payout)}</strong></div>` : ''}
       </div>
-      ${reject ? '<label class="salaryRejectField"><textarea aria-label="Rejection reason" placeholder="Please enter a rejection reason (required)" rows="3"></textarea><span role="alert"></span></label>' : '<p class="salaryDecisionHint">After confirmation, this bill will wait for payout.</p>'}
+      ${reject ? '<label class="salaryRejectField"><textarea aria-label="Rejection reason" placeholder="Please enter a rejection reason (required)" rows="3"></textarea><span role="alert"></span></label>' : `<p class="salaryDecisionHint">${selection?.method===salaryDemo.ownMethod ? salaryDemo.ownNotice : bill.splitReturn ? 'Only your agency payout will be updated.' : 'After confirmation, this bill will wait for payout.'}</p>`}
       <div class="salaryDecisionActions"><button type="button" data-cancel>Cancel</button><button type="button" data-submit class="${reject ? 'reject' : 'confirm'}">${reject ? 'Reject' : 'Confirm'}</button></div>
     </section>`;
     const trigger = document.activeElement;
@@ -174,7 +193,7 @@ window.collectionUI = (() => {
       }
     };
     overlay.querySelector('[data-submit]').onclick = () => {
-      if (bill[statusKey] !== 1 || bill.published === false) { close(); return; }
+      if (!canConfirm()) { close(); return; }
       if (billVersion(bill) !== version) {
         close();
         window.dispatchEvent(new Event('salary-bill-changed'));
@@ -215,5 +234,5 @@ window.collectionUI = (() => {
     document.body.appendChild(overlay);
     overlay.querySelector('[data-cancel]').focus();
   }
-  return {prepare, breakdown, hostRoute, hostStatus, agencyAmount, openDecision, rejectionNote, payment};
+  return {prepare, breakdown, hostRoute, hostStatus, agencyAmount, openDecision, rejectionNote, payment, exchangeRate};
 })();

@@ -1,7 +1,9 @@
 /* Shared prototype UI. Account data and eligibility fixtures are local demo state only. */
 (() => {
   const host = document.body.dataset.paymentRole === 'host';
-  const methods = host ? ['Agency', 'Coin Trader Top-up'] : ['USDT', 'Bank card or e-wallet', 'Coins', 'EPAY', 'Coin Trader Top-up'];
+  const own = salaryDemo.ownMethod;
+  const canUseOwn = () => !host && salaryDemo.ownActive(uid());
+  const methods = host ? ['Agency', 'Coin Trader Top-up'] : ['USDT', 'Bank card or e-wallet', 'Coins', 'EPAY', 'Coin Trader Top-up', own];
   const accounts = new Map();
   const management = !!document.getElementById('root');
   const uid = () => host ? '88888888' : management ? String(demoConfig().id) : '10032846';
@@ -19,6 +21,8 @@
       try{Object.assign(profile,JSON.parse(localStorage.getItem('salary-payment-role-'+uid())||'{}'));}catch{}
       Object.defineProperty(profile,'loaded',{value:true});
     }
+    profile[own] ||= {preferred:false};
+    Object.assign(profile[own], {configured:canUseOwn(),traderId:uid()});
     return profile;
   };
   const guidance = 'The platform recommends USDT as the preferred payment method. If you choose bank transfer, all incurred handling fees shall be borne by the recipient. If both payment methods are submitted, payout will be prioritized via USDT.';
@@ -33,37 +37,37 @@
   const editor = document.getElementById('paymentInfoOverlay');
   editor.innerHTML = '<section class="onlinePaymentPage" role="dialog" aria-modal="true" aria-labelledby="onlineEditorTitle"><header class="onlinePaymentNav"><button type="button" class="onlinePaymentBack" aria-label="Back to payment methods" onclick="hidePaymentInfo()">‹</button><h2 id="onlineEditorTitle"></h2></header><form id="onlinePaymentForm" class="onlinePaymentBody" novalidate></form><footer class="onlinePaymentActions"><button type="button" onclick="hidePaymentInfo()">Cancel</button><button type="submit" form="onlinePaymentForm" class="onlineSave">Save</button></footer></section>';
   editor.onclick = null;
-  const icon = method => method === 'Agency' ? '<span class="onlineMethodIcon agency"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>' : method === 'USDT' ? '<span class="onlineMethodIcon">₮</span>' : method === 'Coins' ? '<span class="onlineMethodIcon coins">★</span>' : method === 'EPAY' ? '<span class="onlineMethodIcon epay">EPay</span>' : method === 'Coin Trader Top-up' ? '<span class="onlineMethodIcon trader">💰</span>' : '<span class="onlineMethodIcon bank">▤</span>';
-  const summary = (method,p) => method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
+  const icon = method => method === own ? '<span class="onlineMethodIcon ownInventory" aria-hidden="true"><svg viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M19 9V6a2 2 0 0 0-2-2H5a3 3 0 0 0 0 6h15v10H5a3 3 0 0 1-3-3V7M20 13h-5a2 2 0 0 0 0 4h5"/></svg></span>' : method === 'Agency' ? '<span class="onlineMethodIcon agency"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M18 14a5 5 0 0 1 3 4v2"/></svg></span>' : method === 'USDT' ? '<span class="onlineMethodIcon">₮</span>' : method === 'Coins' ? '<span class="onlineMethodIcon coins">★</span>' : method === 'EPAY' ? '<span class="onlineMethodIcon epay">EPay</span>' : method === 'Coin Trader Top-up' ? '<span class="onlineMethodIcon trader">💰</span>' : '<span class="onlineMethodIcon bank">▤</span>';
+  const summary = (method,p) => method === own ? 'UID ' + uid() : method === 'Agency' ? `${p.name} · ID ${p.agencyId}` : !p.configured ? 'Not set · Tap to complete' : method === 'USDT' ? `TRC20 · ${p.address.slice(0,5)}••••${p.address.slice(-4)}` : method === 'EPAY' ? p.email : method === 'Coin Trader Top-up' ? `ID ${p.traderId}` : `${p.code} · ••••${p.account.slice(-4)}`;
   preferredPaymentMethod = () => methods.find(m => profiles()[m]?.configured && profiles()[m].preferred) || null;
   renderPaymentMethodList = () => {
     document.getElementById('paymentMethodList').innerHTML = methods.map((method, index) => {
       if (method === 'Coins') {
         return `<div class="onlineMethod">${icon(method)}<div class="onlineMethodStatic"><b>Coins</b><small>ID ${esc(uid())}</small></div></div>`;
       }
+      if (method === own && !canUseOwn()) return '';
       const profile = profiles()[method];
       const isAgency = host && method === 'Agency';
-      const selectedLabel = host ? 'Selected' : 'Preferred';
       const actionLabel = host
         ? `Select ${method}`
         : `${profile.preferred ? 'Remove preferred' : 'Set preferred'} ${method}`;
-      const mainAction = isAgency ? `payoutUI.star(${index})` : `payoutUI.edit(${index})`;
+      const mainAction = (isAgency || method === own) ? `payoutUI.star(${index})` : `payoutUI.edit(${index})`;
       return `<div class="onlineMethod">
         ${icon(method)}
         <button type="button" class="onlineMethodMain" onclick="${mainAction}">
-          <span class="onlineMethodName">${method}${profile.preferred ? `<span class="onlinePreferred">${selectedLabel}</span>` : ''}</span>
+          <span class="onlineMethodName">${method}${host && profile.preferred ? '<span class="onlinePreferred">Selected</span>' : ''}</span>
           <small class="${profile.configured ? '' : 'unset'}">${esc(summary(method, profile))}</small>
         </button>
         <button type="button" class="onlineStar ${profile.preferred ? 'on' : ''}"
           aria-label="${actionLabel}" aria-pressed="${!!profile.preferred}"
           ${profile.configured ? '' : 'disabled'} onclick="payoutUI.star(${index})">${profile.preferred ? '★' : '☆'}</button>
-        ${isAgency ? '' : '<span class="onlineChevron" aria-hidden="true">›</span>'}
-      </div>`;
+        ${(isAgency || method === own) ? '' : '<span class="onlineChevron" aria-hidden="true">›</span>'}
+      </div>${method===own ? `<p class="inventoryNotice">${salaryDemo.ownNotice}</p>` : ''}`;
     }).join('');
   };
-  const refreshSummary = () => {
-    localStorage.setItem('salary-payment-role-'+uid(),JSON.stringify(profiles()));
-    salaryDemo.configureAgency(uid(),window.payoutUI?.selectedAccount());
+  const refreshSummary = (sync=true) => {
+    if(sync) localStorage.setItem('salary-payment-role-'+uid(),JSON.stringify(profiles()));
+    if(sync) salaryDemo.configureAgency(uid(),window.payoutUI?.selectedAccount());
     if (host) {
       const method = preferredPaymentMethod();
       document.getElementById('salaryPaymentMethodLabel').textContent = method === 'Agency' ? 'Agency' : 'Coin Trader Top-up';
@@ -79,6 +83,19 @@
     document.getElementById('salaryPaymentLogo').innerHTML = method === 'USDT' ? '₮' : '$';
     renderSalaryRecords();
   };
+  window.addEventListener('storage',event=>{
+    if (!event.key?.startsWith('salary-payment-role-')) return;
+    const owner=event.key.slice('salary-payment-role-'.length);
+    accounts.delete(owner);
+    if (owner!==uid()) return;
+    refreshSummary(false);
+    if (sheet.classList.contains('show')) renderPaymentMethodList();
+  });
+  window.addEventListener('trader-status-change',()=>{
+    if (host) return;
+    refreshSummary(false);
+    if (sheet.classList.contains('show')) renderPaymentMethodList();
+  });
   if (!management) renderPaymentSummary = refreshSummary;
   openPaymentMethodSheet = () => {returnFocus = document.activeElement;renderPaymentMethodList();sheet.classList.add('show');setBaseInert(true);sheet.querySelector('button')?.focus();};
   hidePaymentMethodSheet = () => {sheet.classList.remove('show');if(!editor.classList.contains('show')){setBaseInert(false);(returnFocus?.isConnected ? returnFocus : document.querySelector(host ? '.hostPaymentSummary' : management?'.paymentMainRow':'#salary .paymentMainRow'))?.focus();}};
@@ -147,7 +164,7 @@
     editor.querySelector('.onlineSave').disabled = !verifiedId;
   }
   openPaymentInfo = m => {
-    if(!profiles()[m])return;
+    if(m===own || !profiles()[m])return;
     editing=m;draft={...profiles()[m],method:m==='EPAY'?'EPay':m};verifiedId='';
     document.getElementById('onlineEditorTitle').textContent=m==='Coin Trader Top-up'?m:(draft.configured?'Edit ':'Set up ')+(m==='EPAY'?'EPay':m);
     editor.classList.add('show');sheet.classList.remove('show');setBaseInert(true);drawFields();document.getElementById('onlinePaymentForm').scrollTop=0;editor.querySelector('.onlinePaymentBack').focus();
@@ -174,6 +191,7 @@
     if (!method) return null;
     const profile = profiles()[method];
     const payee = method === 'Agency' ? profile.name + ' · ID ' + profile.agencyId
+      : method === own ? 'ID ' + uid()
       : method === 'Coin Trader Top-up' ? 'ID ' + profile.traderId
       : method === 'EPAY' ? profile.email
       : method === 'Bank card or e-wallet' ? profile.code + ' · ' + profile.account

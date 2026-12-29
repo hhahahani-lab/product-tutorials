@@ -1,6 +1,28 @@
 /* Same-origin settlement fixtures shared by the four prototype entry points. */
 window.salaryDemo = (() => {
   const key = 'salary-collection-linked-v1';
+  // The owner account is independent of eligibility to collect other users' pay.
+  const ownMethod = 'My Coin Trader Account';
+  const ownNotice = 'We’ll check your Coin Trader status at payout. If your account is inactive, we’ll return the bill so you can choose another payment method.';
+  const ownReturn = 'Your Coin Trader account was ineligible at payout. Choose another payment method and confirm the bill again.';
+  const initialStates = {'10032846':'Active','530088':'Active','520044':'Suspended','540001':'Active','319014':'Active'};
+  // Demo eligibility belongs to the trader, independent of bill and payment status.
+  const stateKey = 'salary-trader-state-v1:';
+  const traderStates = new Proxy(initialStates, {
+    get(target, uid) {
+      return localStorage.getItem(stateKey + uid) || target[uid];
+    },
+    set(target, uid, status) {
+      localStorage.setItem(stateKey + uid, status);
+      window.dispatchEvent(new Event('trader-status-change'));
+      return true;
+    }
+  });
+  window.addEventListener('storage', e => {
+    if (e.key?.startsWith(stateKey)) window.dispatchEvent(new Event('trader-status-change'));
+  });
+  const ownActive = uid => traderStates[uid] === 'Active';
+  const salaryRate = usd => usd >= 2000 ? 20300 : usd >= 5 ? 20160 : null;
   const traders = {
     '1164083': {name:'LOVEDIA',type:'Private Coin Trader',available:true},
     '1201386': {name:'SH-AGENCY',type:'Public Coin Trader',available:true},
@@ -26,22 +48,26 @@ window.salaryDemo = (() => {
     ['319008','2026-10-19','2026-10-25',48.4,'Confirmed'],
     ['319009','2026-10-12','2026-10-18',32,'Confirmed'],
     ['319010','2026-10-26','2026-11-01',48.4,'Pending Confirmation'],
-    ['319011','2026-09-28','2026-10-04',5,'Pending Confirmation']
+    ['319011','2026-09-28','2026-10-04',5,'Confirmed']
   ]) {
     if (initial[uid]) continue;
+    const returnedHost = uid==='319008'||uid==='319009';
     initial[uid] = {uid,name:'Aurora Media',ownerUid:'10032846',start,end,
       period:start+' - '+end,finance:'Published',review,revision:1,
       method:'USDT',payee:'TQ8Lw9p2xD7k3mN6cR4vB1zA5sF9hJ2uXq',
-      agentSalary:10,agentAdj:0,payments:review==='Pending Confirmation'?{}:{'host:88888888':{method:'Coin Trader Top-up',receiver:'Demo Trader · ID 10833022',receiverUid:'10833022',status:'Returned',available:false}},
+      agentSalary:10,agentAdj:0,payments:!returnedHost?{}:{'host:88888888':{method:'Coin Trader Top-up',receiver:'Demo Trader · ID 10833022',receiverUid:'10833022',status:'Returned',available:false}},
       hosts:[{uid:'88888888',name:'Alicia Moon',salary,target:Math.max(salary-8.4,0),diamond:Math.min(salary,8.4),
         adjustment:0,coins:320000,diamonds:80000,days:4,hours:10,
-        collection:review==='Pending Confirmation'?'Agency':'Coin Trader Top-up',traderId:'10833022',traderName:'Demo Trader'}]};
+        collection:returnedHost?'Coin Trader Top-up':'Agency',traderId:'10833022',traderName:'Demo Trader'}]};
   }
   // Existing bills also demonstrate users who hold their own Host identity.
   for (const [uid,ownerUid,center] of [['319012','10032846','management'],['319013','10032847','agency']]) {
     if (initial[uid]) continue;
     initial[uid]={uid,ownerUid,collectionCenter:center,name:center==='management'?'Management Agency':'Host Agency',
-      start:'2026-11-02',end:'2026-11-08',period:'2026-11-02 - 2026-11-08',finance:'Published',review:'Pending Confirmation',revision:1,
+      ...(center==='management'
+        ? {start:'2026-10-05',end:'2026-10-11',period:'2026-10-05 - 2026-10-11',review:'Confirmed'}
+        : {start:'2026-11-02',end:'2026-11-08',period:'2026-11-02 - 2026-11-08',review:'Pending Confirmation'}),
+      finance:'Published',revision:1,
       method:'USDT',payee:'TQ8Lw9p2xD7k3mN6cR4vB1zA5sF9hJ2uXq',agentSalary:10,agentAdj:0,payments:{},
       hosts:[{uid:ownerUid,name:center==='management'?'Management Host':'Agency Host',salary:48.4,target:40,diamond:8.4,
         adjustment:0,coins:320000,diamonds:80000,days:4,hours:10,collection:'Agency'}]};
@@ -76,7 +102,10 @@ window.salaryDemo = (() => {
     });
     const remaining=Math.round((total(bill)-split(bill))*100)/100;
     const agencyPayments=Object.entries(bill.payments).filter(([id])=>!id.startsWith('host:')).map(([,value])=>value);
-    return {id:Number(bill.uid),linkedUid:bill.uid,periodId:bill.uid,ownerUid:bill.ownerUid,
+    const agencyPayment=bill.payments['agency:'+bill.uid];
+    const ownReturned=agencyPayment?.method===ownMethod && agencyPayment.status==='Returned';
+    const splitReturn=ownReturned && bill.review==='Confirmed' && split(bill)>0;
+    return {id:Number(bill.uid),linkedUid:bill.uid,ownReturned,splitReturn,periodId:bill.uid,ownerUid:bill.ownerUid,
       start:bill.start,end:bill.end,published:bill.finance==='Published',revision:bill.revision,
       status:bill.review==='Rejected'?3:bill.review==='Pending Confirmation'?1:agencyPayments.length&&agencyPayments.every(item=>item.status==='Paid')?4:2,
       gold:bill.hosts.reduce((sum,host)=>sum+host.coins,0),diamonds:bill.hosts.reduce((sum,host)=>sum+host.diamonds,0),
@@ -89,10 +118,23 @@ window.salaryDemo = (() => {
   }
   function decision(view,status) {
     const bill=read()[view.linkedUid];
-    if (!bill || bill.review!=='Pending Confirmation' || bill.finance!=='Published') return;
+    if (!bill || bill.finance!=='Published') return;
+    if (view.splitReturn) {
+      const key='agency:'+bill.uid;
+      if (status!==2 || bill.review!=='Confirmed' || bill.payments[key]?.status!=='Returned') return;
+      delete bill.payments[key];
+      bill.method=view.method;
+      bill.payee=view.payee;
+      write(bill);
+      return;
+    }
+    if (bill.review!=='Pending Confirmation') return;
     bill.review=status===3?'Rejected':'Confirmed';
     if(status===3) {bill.finance='Ready to Publish';bill.rejectReason=view.rejectionReason;}
-    else {bill.method=view.method;bill.payee=view.payee;bill.rejectReason='';}
+    else {
+      if(view.ownReturned) delete bill.payments['agency:'+bill.uid];
+      bill.method=view.method;bill.payee=view.payee;bill.rejectReason='';
+    }
     write(bill);
   }
   function configureAgency(ownerUid,account) {
@@ -114,5 +156,5 @@ window.salaryDemo = (() => {
     });
   }
   window.addEventListener('storage',event=>{if(event.key===key)window.dispatchEvent(new Event('salary-demo-change'));});
-  return {key,read,write,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
+  return {key,read,write,ownNotice,ownReturn,ownMethod,ownActive,traderStates,salaryRate,traders,ownHost,total,split,route,frontend,decision,configureHost,configureAgency};
 })();

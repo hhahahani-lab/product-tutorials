@@ -1,5 +1,6 @@
 /* Host-selected collectors extend the existing settlement and payout drawers. */
 (() => {
+  const OWN = salaryDemo.ownMethod;
   const CT = 'Coin Trader Top-up';
   const COINS = 'Coins';
   const round = amount => Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
@@ -22,15 +23,15 @@
   const isAgency = bill => agencyWeeklySettlement.includes(bill);
   const low = amount => amount > 0 && amount < 5;
   const hasPerformance = bill => [bill.totalCoins, bill.totalDiamonds, bill.totalValidHours, bill.totalValidDays].some(value => Number(value) > 0) || agencyHosts(bill).some(host => Number(host.validDays) > 0);
-  const coinMethod = method => method === CT || method === COINS;
+  const coinMethod = method => method === OWN || method === CT || method === COINS;
   const time = () => formatAdminTime(new Date(), 8);
 
-  const methodLabel = method => method === CT ? '币商代收' : method === COINS ? '金币' : method;
+  const methodLabel = method => method === OWN ? '币商账户充值' : method === CT ? '币商代收' : method === COINS ? '金币' : method;
   function configured(bill) {
     return bill.configuredPayType || bill.payType || '—';
   }
   function part(key, label, amount, method, receiver, uid, source, available = true) {
-    const rate = method === CT ? (amount >= 2000 ? 20300 : 19040) : method === COINS ? 20000 : null;
+    const rate = (method === OWN || method === CT) ? salaryDemo.salaryRate(amount) : method === COINS ? 20000 : null;
     return {key, label, amount:round(amount), method, receiver, receiverUid:String(uid || ''), source,
       rate, coins:rate ? Math.round(amount * rate) : null, available};
   }
@@ -57,7 +58,7 @@
         `${bill.name} · UID ${bill.ownerUid || bill.uid}`, bill.ownerUid || bill.uid, '代理代收部分'));
     } else if (remaining > 0) {
       const proxy = {...bill, final:remaining};
-      const method = originalActual(proxy);
+      const method = configured(bill) === OWN ? OWN : originalActual(proxy);
       parts.push(part('agency:' + bill.uid, '代理实付', remaining, method,
         originalAddress(proxy), method === COINS ? bill.uid : bill.paymentDetails?.['Coin Trader ID'],
         `${bill.name} · UID ${bill.uid}`, bill.coinTraderAvailable !== false));
@@ -88,6 +89,12 @@
     return ready(bill) ? paymentRows(bill).filter(item => item.status === 'Unpaid' && (!coinsOnly || coinMethod(item.method))) : [];
   }
   function traderValid(item) {
+    if (item.method === OWN) {
+      const owner = agency(item.key.slice('agency:'.length));
+      return !!owner && String(owner.ownerUid || owner.uid) === item.receiverUid
+        && item.receiver === 'ID ' + item.receiverUid && item.amount >= 5
+        && salaryDemo.ownActive(item.receiverUid);
+    }
     if (item.method !== CT) return true;
     if (!item.available) return false;
     return !window.ctDepositEligible || window.ctDepositEligible({coinTraderAvailable:item.available,
@@ -134,7 +141,8 @@
     }
   };
   window.settlementFilter = rows => {
-    if (!rows.some(isAgency)) return originalFilter(rows);
+    const isAgencyList = rows.some(isAgency);
+    if (!isAgencyList && state.settlementTab !== 'managementMonthly') return originalFilter(rows);
     const picker = document.getElementById('settlementPaymentMethod');
     const value = picker?.value;
     if (picker) picker.value = 'All Payment Types';
@@ -142,6 +150,10 @@
     if (picker) picker.value = value;
     const period = document.getElementById('settlementPeriod')?.value;
     return filtered.filter(bill => {
+      if (!isAgencyList) {
+        const actual = configured(bill) === OWN && bill.final >= 5 ? OWN : originalActual(bill);
+        return !value || value === 'All Payment Types' || actual === value;
+      }
       if (!isAgency(bill)) return true;
       if (state.settlementTab === 'agencyWeekly' && !state.settlementQueueStatus && period && agencyPeriod(bill) !== period) return false;
       return !value || value === 'All Payment Types' || plan(bill).parts.some(item => item.method === value);
@@ -243,6 +255,18 @@
     if (!ready(bill) || current?.status !== 'Unpaid') return;
     bill.collectionPayments ||= {};
     bill.collectionPayments[item.key] = {...current,status:'Returned',returnReason:reason,returnedAt:time()};
+    if (item.method === OWN) {
+      // Preserve the confirmed split and keep independent host payments payable.
+      const split = plan(bill).trader > 0;
+      if (!split) {
+        bill.bill='Pending Confirmation';
+        delete bill.collectionSnapshot;
+      }
+      bill.payout='Unpaid';
+      bill.paymentMessage={title:'Salary Bill Returned',body:salaryDemo.ownReturn,uid:bill.ownerUid || bill.uid};
+      bill.collectionPayments[item.key].message=bill.paymentMessage;
+      return;
+    }
     const hostUid = item.key.startsWith('host:') || item.key.startsWith('personal:') ? item.key.split(':')[1] : String(bill.uid);
     const returns = readReturns();
     returns[bill.uid + ':' + item.key] = {billUid:String(bill.uid),key:item.key,hostUid,
@@ -302,11 +326,30 @@
   }
   window.addEventListener('storage',event => {if (event.key === returnStorageKey || event.key === paidStorageKey) renderSettlement();});
   function issueRows(bills, coinsOnly, selectedKey, batchRows) {
-    const selections = bills.map(bill => ({bill, stamp:signature(bill), rows:eligibleParts(bill,coinsOnly)
+    let selections = bills.map(bill => ({bill, stamp:signature(bill), rows:eligibleParts(bill,coinsOnly)
       .filter(item => batchRows
         ? batchRows.some(row => row.bill === bill && row.item.key === item.key)
         : !selectedKey || item.key === selectedKey)})).filter(entry => entry.rows.length);
     if (!selections.length) return toast('暂无可处理的付款部分');
+    // Check again on confirmation, since a trader can be suspended while the dialog is open.
+    const returnInactiveOwners = () => {
+      const failed=selections.filter(({rows})=>rows.some(item=>item.method===OWN && !traderValid(item)));
+      if (!failed.length) return false;
+      for (const {bill,rows} of failed) {
+        const item=rows.find(item=>item.method===OWN);
+        returnPart(bill,item,'本人币商资格失效或账户不匹配，请重新选择收款方式');
+      }
+      for (const entry of failed) {
+        entry.rows=entry.rows.filter(item=>item.method!==OWN);
+        entry.stamp=signature(entry.bill);
+      }
+      selections=selections.filter(entry=>entry.rows.length);
+      closeModal();renderSettlement();updatePendingCounters();
+      if (document.getElementById('drawerBack').classList.contains('show')) hcPayoutDetails(failed[0].bill.uid,activeDetailKind);
+      toast('币商账户无法接收薪资，已退回对应款项并通知收款人重选');
+      return !selections.length;
+    };
+    if (returnInactiveOwners()) return;
     const invalid = selections.flatMap(entry => entry.rows.filter(item => !traderValid(item)).map(item => ({bill:entry.bill,item})));
     if (invalid.length) {
       return openModal('币商账户不可接收', '<div class="note">仅打回以下未付款记录，其他款项可继续付款。</div>' + invalid.map(({item}) => `<p>${esc(item.source)} · ${money(item.amount)} · ${esc(item.receiver)}</p>`).join(''), '打回异常记录', () => {
@@ -316,8 +359,9 @@
       });
     }
     const complete = () => {
-      if (selections.some(entry => entry.stamp !== signature(entry.bill) || !ready(entry.bill)
-        || entry.rows.some(item => !traderValid(item)))) return toast('账单或收款信息已变化，请重新打开确认');
+      if (selections.some(entry => entry.stamp !== signature(entry.bill) || !ready(entry.bill))) return toast('账单或收款信息已变化，请重新打开确认');
+      if (returnInactiveOwners()) return;
+      if (selections.some(entry => entry.rows.some(item => !traderValid(item)))) return toast('账单或收款信息已变化，请重新打开确认');
       selections.forEach(({bill,rows}) => {
         bill.collectionPayments ||= {};
         rows.forEach(item => {
@@ -411,7 +455,8 @@
     {uid:'319004', name:'Maple Agency', kind:'partial'},
     {uid:'319005', name:'Sunny Agency', kind:'pending'},
     {uid:'319006', name:'Willow Agency', kind:'rejected'},
-    {uid:'319007', name:'River Agency', kind:'invalid'}
+    {uid:'319007', name:'River Agency', kind:'invalid'},
+    {uid:'319014', name:'Iris Agency', kind:'own'}
   ];
   examples.forEach((example,index) => {
     const bill = index === 0 ? sourceBill : {...sourceValue,uid:example.uid,name:example.name};
@@ -439,6 +484,12 @@
     if (example.kind === 'cash' || example.kind === 'smallHost') {
       bill.configuredPayType=bill.payType='USDT';
       bill.payAddress='TQ8Lw9p2xD7k3mN6cR4vB1zA5sF9hJ2uXq';
+    }
+    if (example.kind === 'own') {
+      bill.ownerUid=example.uid;
+      bill.configuredPayType=bill.payType=OWN;
+      bill.payAddress='ID '+bill.ownerUid;
+      bill.paymentDetails={'Coin Trader ID':bill.ownerUid};
     }
     if (example.kind === 'partial') {
       bill.collectionPayments['host:' + first.uid]={status:'Paid',paidAt:time(),txn:'DEMO-PAID-HOST'};
@@ -510,6 +561,8 @@
       const rows=paymentRows(bill);
       if (rows.length && rows.every(item => item.status === 'Paid')) bill.payout='Paid';
     });
+    const picker=document.getElementById('settlementPaymentMethod');
+    if (picker && ![...picker.options].some(o=>o.value===OWN)) picker.add(new Option('币商账户充值',OWN));
     const result = renderSettlementBase.apply(this,arguments);
     const isAgencyTab = state.settlementTab === 'agencyWeekly' && !state.settlementQueueStatus;
     if (!isAgencyTab) return result;
@@ -532,4 +585,9 @@
     return result;
   };
   renderSettlement();
+  if (location.hash==='#/settlement/own-trader') {
+    goView('settlement');
+    setSettlementTab('agencyWeekly');
+    hcPayoutDetails('319014','coins');
+  }
 })();
