@@ -1,6 +1,6 @@
 # 幸运礼物延伸活动 PRD
 
-[页面原型](index.html) · [页面截图与 PRD 说明](screenshots.html)
+[页面原型](index.html) · [页面截图与 PRD 说明](screenshots.html) · [中奖推送与装扮奖励](winner-rewards.md)
 
 ## 一、开放时间与轮次
 
