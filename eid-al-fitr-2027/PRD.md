@@ -1,6 +1,6 @@
 # 2027 开斋节活动 PRD
 
-Yaloka / MeMe · 评审稿 · 2026-12-24　[活动 Demo](index.html) · [代理团圆宴](index.html#agency) · [普通用户预览](index.html#agency-visitor) · [页面截图与 PRD 说明](screenshots.html)
+Yaloka / MeMe · 方案已确认 · 开发中 · 2026-12-24　[活动 Demo](index.html) · [代理团圆宴](index.html#agency) · [普通用户预览](index.html#agency-visitor) · [页面截图与 PRD 说明](screenshots.html)
 
 ## 一、活动范围
 

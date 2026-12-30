@@ -1,5 +1,7 @@
 # product-tutorials
 
+- [个人产品工作台](https://hhahahani-lab.github.io/product-tutorials/2027-festival-calendar.html) · [活动日历](https://hhahahani-lab.github.io/product-tutorials/2027-festival-calendar.html#calendar) · [产品经验库](https://hhahahani-lab.github.io/product-tutorials/2027-festival-calendar.html#knowledge) · [项目案例与试算](https://hhahahani-lab.github.io/product-tutorials/2027-festival-calendar.html#cases)
+
 - [邀请新人活动](features/new-user-invitation/README.md)：PRD 与交互 HTML。
 - [业务运营后台](admin/README.md)：完整后台 Demo 与[在线预览](https://hhahahani-lab.github.io/product-tutorials/admin/)。
 - 角色中心 · [管理中心 PRD](manager-center/PRD.md) · [资料和谐 PRD](manager-center/moderation.md) · [管理中心双端评估](https://hhahahani-lab.github.io/product-tutorials/manager-center/) · [管理中心](https://hhahahani-lab.github.io/product-tutorials/management-role-center.html) · [代理中心](https://hhahahani-lab.github.io/product-tutorials/agency-role-center.html) · [主播中心](https://hhahahani-lab.github.io/product-tutorials/host-center.html)
