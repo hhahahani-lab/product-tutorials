@@ -164,7 +164,8 @@
 .ga-order {margin-top:6px;font-size:13px;color:#53617a;line-height:1.65}
 .ga-order summary {width:fit-content;cursor:pointer;color:#2377da}
 .ga-order p {margin:8px 0 0;padding:10px 14px 4px;background:#f5f8fd}
-.ga-order ol {margin:0;padding:0 14px 10px 34px;background:#f5f8fd}
+.ga-order ol {margin:0;padding:0 14px 0 34px;background:#f5f8fd}
+.ga-order > div {padding:4px 14px 10px;background:#f5f8fd}
 .ga-order li {padding-block:3px}
 .ga-order li::marker {color:#2377da;font-weight:600}
 .ga-order b {display:inline-block;width:11em;font-weight:600;color:#303f57}

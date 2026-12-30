@@ -1,86 +1,49 @@
-<svg width="1040" height="990" viewBox="0 0 1040 990" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="818" viewBox="0 0 1040 818" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
 <title id="title">H5 游戏可见性校验流程</title>
-<desc id="desc">游戏关闭则不可见。开启后该游戏的开放用户直接放行。其余用户先校验该游戏的开放地区，再沿用现有风控逻辑，命中全局个人白名单或全局国家地区白名单可免风控。</desc>
-<style>
-text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#182e4c;font-size:19px}
-.head{font-size:32px;font-weight:650}.step{font-size:21px;font-weight:600}.sub{fill:#516681;font-size:18px}
-.num{font-size:19px;font-weight:600;fill:#2158b0}.mid{text-anchor:middle}.lead{font-size:18px;font-weight:550;fill:#536a86}
-.pass{fill:#087553}.fail{fill:#b73735}.blue{fill:#1c5cc2}
-.wire{fill:none;stroke-width:2.3;stroke-linejoin:round}
-</style>
+<desc id="desc">先从已开启的游戏中获取原有风控允许的游戏。再从这份列表中分别匹配开放地区和开放用户，按游戏 ID 合并去重。开放用户仅可跨地区，仍受风控约束。</desc>
 <defs>
-<marker id="normal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#73869f"/></marker>
-<marker id="blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#286ad2"/></marker>
-<marker id="fail" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#c7514c"/></marker>
-<marker id="pass" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5.6" markerHeight="5.6" orient="auto"><path d="M0 0 L10 5 L0 10Z" fill="#108365"/></marker>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#5b79a5"/></marker>
+  <style>
+    text {font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#182e4c;font-size:21px;font-weight:600;text-anchor:middle}
+    .head {font-size:32px;text-anchor:start}
+    .sub {fill:#516681;font-size:18px;font-weight:400}
+    .blue {fill:#1c5cc2}
+    .wire {fill:none;stroke:#5b79a5;stroke-linejoin:round;stroke-width:2.4;marker-end:url(#arrow)}
+    .box {fill:#f8fafd;stroke:#c6d4e6;stroke-width:1.6}
+    .branch {fill:#edf4ff;stroke:#4279da;stroke-width:1.6}
+    .tag {font-size:17px;fill:#2158b0}
+  </style>
 </defs>
-<rect width="1040" height="990" fill="white"/>
-<text class="head" x="42" y="55">H5 游戏可见性校验流程</text>
-<text class="sub" x="43" y="90">游戏列表展示和进入游戏时，均按此顺序判断。</text>
-<path d="M42 115H998" stroke="#dce3ee"/>
-<rect x="30" y="580" width="986" height="295" rx="17" fill="#f8fafc" stroke="#b7c8db" stroke-width="1.5" stroke-dasharray="7 5"/>
-<text class="mid lead" x="119" y="715">沿用原有</text>
-<text class="mid lead" x="119" y="744">风控逻辑</text>
-<path d="M188 618h-14v219h14" fill="none" stroke="#9eb3cb" stroke-width="2"/>
-<rect x="213" y="139" width="466" height="92" rx="13" fill="#f8fafd" stroke="#c6d4e6" stroke-width="1.6"/>
-<circle cx="250" cy="185" r="19" fill="#e0ebfc"/>
-<text x="250" y="192" class="num mid">1</text>
-<text x="286" y="178" class="step">游戏开关</text>
-<text x="286" y="209" class="sub">游戏是否已开启？</text>
-<path class="wire" d="M680 185 H800" stroke="#c7514c" marker-end="url(#fail)"/>
-<text x="741" y="175" class="mid lead fail">否</text>
-<rect x="803" y="156" width="188" height="58" rx="29" fill="#fff1ef" stroke="#ecaaa5" stroke-width="1.6"/>
-<text x="897" y="192" class="mid fail">不可见，不可进入</text>
-<path class="wire" d="M446 232 V292" stroke="#73869f" marker-end="url(#normal)"/>
-<text x="465" y="269" class="lead">是</text>
-<rect x="213" y="294" width="466" height="92" rx="13" fill="#edf4ff" stroke="#4279da" stroke-width="1.6"/>
-<circle cx="250" cy="340" r="19" fill="#e0ebfc"/>
-<text x="250" y="347" class="num mid">2</text>
-<text x="286" y="333" class="step blue">开放用户</text>
-<rect x="387" y="310" width="62" height="28" rx="6" fill="#d5e6ff"/>
-<text x="418" y="330" class="num mid">新增</text>
-<text x="286" y="364" class="sub">UID 是否在该游戏的开放用户列表中？</text>
-<path class="wire" d="M680 340 H800" stroke="#108365" marker-end="url(#pass)"/>
-<text x="741" y="330" class="mid lead pass">是</text>
-<rect x="803" y="311" width="188" height="58" rx="29" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
-<text x="897" y="347" class="mid pass">可见，可进入</text>
-<path class="wire" d="M446 387 V447" stroke="#73869f" marker-end="url(#normal)"/>
-<text x="465" y="424" class="lead">否</text>
-<rect x="213" y="449" width="466" height="92" rx="13" fill="#edf4ff" stroke="#4279da" stroke-width="1.6"/>
-<circle cx="250" cy="495" r="19" fill="#e0ebfc"/>
-<text x="250" y="502" class="num mid">3</text>
-<text x="286" y="488" class="step blue">开放地区</text>
-<text x="286" y="519" class="sub">游戏不限地区，或用户所在地区已选中？</text>
-<path class="wire" d="M680 495 H800" stroke="#c7514c" marker-end="url(#fail)"/>
-<text x="741" y="485" class="mid lead fail">否</text>
-<rect x="803" y="466" width="188" height="58" rx="29" fill="#fff1ef" stroke="#ecaaa5" stroke-width="1.6"/>
-<text x="897" y="502" class="mid fail">不可见，不可进入</text>
-<rect x="387" y="465" width="62" height="28" rx="6" fill="#d5e6ff"/>
-<text x="418" y="485" class="num mid">新增</text>
-<path class="wire" d="M446 542 V602" stroke="#73869f" marker-end="url(#normal)"/>
-<text x="465" y="569" class="lead">是</text>
-<rect x="213" y="604" width="466" height="92" rx="13" fill="#ffffff" stroke="#c6d4e6" stroke-width="1.6"/>
-<circle cx="250" cy="650" r="19" fill="#e0ebfc"/>
-<text x="250" y="657" class="num mid">4</text>
-<text x="286" y="643" class="step">全局白名单（免风控）</text>
-<text x="286" y="674" class="sub">UID 或所在国家地区是否已全局加白？</text>
-<path class="wire" d="M680 650 H800" stroke="#108365" marker-end="url(#pass)"/>
-<text x="741" y="640" class="mid lead pass">是</text>
-<rect x="803" y="621" width="188" height="58" rx="29" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
-<text x="897" y="657" class="mid pass">可见，可进入</text>
-<path class="wire" d="M446 697 V757" stroke="#73869f" marker-end="url(#normal)"/>
-<text x="465" y="734" class="lead">否</text>
-<rect x="213" y="759" width="466" height="92" rx="13" fill="#ffffff" stroke="#c6d4e6" stroke-width="1.6"/>
-<circle cx="250" cy="805" r="19" fill="#e0ebfc"/>
-<text x="250" y="812" class="num mid">5</text>
-<text x="286" y="798" class="step">用户风控</text>
-<text x="286" y="829" class="sub">原有风控是否允许该用户查看这款游戏？</text>
-<path class="wire" d="M680 805 H800" stroke="#c7514c" marker-end="url(#fail)"/>
-<text x="741" y="795" class="mid lead fail">否</text>
-<rect x="803" y="776" width="188" height="58" rx="29" fill="#fff1ef" stroke="#ecaaa5" stroke-width="1.6"/>
-<text x="897" y="812" class="mid fail">不可见，不可进入</text>
-<path class="wire" d="M446 852 V896" stroke="#108365" marker-end="url(#pass)"/>
-<text x="465" y="872" class="lead pass">是</text>
-<rect x="352" y="898" width="188" height="58" rx="29" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
-<text x="446" y="934" class="mid pass">可见，可进入</text>
+<rect width="1040" height="818" fill="white"/>
+<text class="head" x="40" y="52">H5 游戏可见性校验流程</text>
+<path d="M40 81H1000" stroke="#dce3ee"/>
+<rect x="304" y="109" width="432" height="84" rx="14" class="box"/>
+<text x="520" y="143">已开启的游戏</text>
+<text class="sub" x="520" y="172">游戏关闭后，所有用户均不可见、不可进入</text>
+<path class="wire" d="M520 194V228"/>
+<rect x="222" y="232" width="596" height="114" rx="14" class="box"/>
+<text x="520" y="266">先按原有风控规则筛选游戏</text>
+<text class="sub" x="520" y="298">命中全局个人白名单或全局国家地区白名单可免风控。</text>
+<text class="sub" x="520" y="325">以下两批都只从风控允许的游戏中选取。</text>
+<path class="wire" d="M520 347V377H270V407"/>
+<path class="wire" d="M520 347V377H770V407"/>
+<rect x="40" y="411" width="460" height="119" rx="16" class="branch"/>
+<rect x="62" y="431" width="80" height="30" rx="6" fill="#d5e6ff"/>
+<text x="102" y="452" class="tag">第一批</text>
+<text x="270" y="453" class="blue">匹配开放地区</text>
+<text x="270" y="497" class="sub">不限地区，或已向用户所在地区开放。</text>
+<rect x="540" y="411" width="460" height="119" rx="16" class="branch"/>
+<rect x="562" y="431" width="80" height="30" rx="6" fill="#d5e6ff"/>
+<text x="602" y="452" class="tag">第二批</text>
+<text x="770" y="453" class="blue">匹配开放用户</text>
+<text x="770" y="497" class="sub">该 UID 在开放用户中，仅可跳过地区限制。</text>
+<path class="wire" d="M270 531V561H520V590"/>
+<path d="M770 531V561H520" fill="none" stroke="#5b79a5" stroke-width="2.4" stroke-linejoin="round"/>
+<rect x="304" y="594" width="432" height="80" rx="14" class="box"/>
+<text x="520" y="627">按游戏 ID 合并去重</text>
+<text x="520" y="655" class="sub">同一 ID 只展示一次，同名不同 ID 分别判断</text>
+<path class="wire" d="M520 675V705"/>
+<rect x="304" y="709" width="432" height="80" rx="18" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
+<text x="520" y="742" style="fill:#087553">用户可见的游戏列表</text>
+<text x="520" y="770" class="sub">进入游戏时按同一规则重新校验</text>
 </svg>
