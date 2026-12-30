@@ -1,6 +1,6 @@
 <svg width="1040" height="990" viewBox="0 0 1040 990" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" xml:lang="zh-CN">
 <title id="title">H5 游戏可见性校验流程</title>
-<desc id="desc">游戏关闭则不可见。开启后单款个人白名单直接放行。其余用户先校验该游戏的开放地区，再沿用现有风控逻辑，命中全局地区白名单可免风控。</desc>
+<desc id="desc">游戏关闭则不可见。开启后该游戏的开放用户直接放行。其余用户先校验该游戏的开放地区，再沿用现有风控逻辑，命中全局个人白名单或全局国家地区白名单可免风控。</desc>
 <style>
 text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#182e4c;font-size:19px}
 .head{font-size:32px;font-weight:650}.step{font-size:21px;font-weight:600}.sub{fill:#516681;font-size:18px}
@@ -33,11 +33,13 @@ text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;f
 <text x="897" y="192" class="mid fail">不可见，不可进入</text>
 <path class="wire" d="M446 232 V292" stroke="#73869f" marker-end="url(#normal)"/>
 <text x="465" y="269" class="lead">是</text>
-<rect x="213" y="294" width="466" height="92" rx="13" fill="#f8fafd" stroke="#c6d4e6" stroke-width="1.6"/>
+<rect x="213" y="294" width="466" height="92" rx="13" fill="#edf4ff" stroke="#4279da" stroke-width="1.6"/>
 <circle cx="250" cy="340" r="19" fill="#e0ebfc"/>
 <text x="250" y="347" class="num mid">2</text>
-<text x="286" y="333" class="step">单款个人白名单</text>
-<text x="286" y="364" class="sub">UID 是否在这款游戏的个人白名单中？</text>
+<text x="286" y="333" class="step blue">开放用户</text>
+<rect x="387" y="310" width="62" height="28" rx="6" fill="#d5e6ff"/>
+<text x="418" y="330" class="num mid">新增</text>
+<text x="286" y="364" class="sub">UID 是否在该游戏的开放用户列表中？</text>
 <path class="wire" d="M680 340 H800" stroke="#108365" marker-end="url(#pass)"/>
 <text x="741" y="330" class="mid lead pass">是</text>
 <rect x="803" y="311" width="188" height="58" rx="29" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
@@ -60,8 +62,8 @@ text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;f
 <rect x="213" y="604" width="466" height="92" rx="13" fill="#ffffff" stroke="#c6d4e6" stroke-width="1.6"/>
 <circle cx="250" cy="650" r="19" fill="#e0ebfc"/>
 <text x="250" y="657" class="num mid">4</text>
-<text x="286" y="643" class="step">全局国家地区白名单</text>
-<text x="286" y="674" class="sub">用户所在地区是否已全局加白？</text>
+<text x="286" y="643" class="step">全局白名单（免风控）</text>
+<text x="286" y="674" class="sub">UID 或所在国家地区是否已全局加白？</text>
 <path class="wire" d="M680 650 H800" stroke="#108365" marker-end="url(#pass)"/>
 <text x="741" y="640" class="mid lead pass">是</text>
 <rect x="803" y="621" width="188" height="58" rx="29" fill="#e8f8f1" stroke="#87cbb3" stroke-width="1.6"/>
